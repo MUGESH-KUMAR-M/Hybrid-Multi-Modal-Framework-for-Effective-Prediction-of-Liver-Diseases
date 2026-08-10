@@ -1,0 +1,2195 @@
+{
+  "cirrhosis": {
+    "10": [
+      "cirrmri_10_0.npy",
+      "cirrmri_10_1.npy",
+      "cirrmri_10_2.npy"
+    ],
+    "100": [
+      "cirrmri_100_0.npy",
+      "cirrmri_100_1.npy",
+      "cirrmri_100_2.npy"
+    ],
+    "102": [
+      "cirrmri_102_0.npy",
+      "cirrmri_102_1.npy",
+      "cirrmri_102_2.npy"
+    ],
+    "103": [
+      "cirrmri_103_0.npy",
+      "cirrmri_103_1.npy",
+      "cirrmri_103_2.npy"
+    ],
+    "105": [
+      "cirrmri_105_0.npy",
+      "cirrmri_105_1.npy",
+      "cirrmri_105_2.npy"
+    ],
+    "106": [
+      "cirrmri_106_0.npy",
+      "cirrmri_106_1.npy",
+      "cirrmri_106_2.npy"
+    ],
+    "108": [
+      "cirrmri_108_0.npy",
+      "cirrmri_108_1.npy",
+      "cirrmri_108_2.npy"
+    ],
+    "109": [
+      "cirrmri_109_0.npy",
+      "cirrmri_109_1.npy",
+      "cirrmri_109_2.npy"
+    ],
+    "110": [
+      "cirrmri_110_0.npy",
+      "cirrmri_110_1.npy",
+      "cirrmri_110_2.npy"
+    ],
+    "111": [
+      "cirrmri_111_0.npy",
+      "cirrmri_111_1.npy",
+      "cirrmri_111_2.npy"
+    ],
+    "112": [
+      "cirrmri_112_0.npy",
+      "cirrmri_112_1.npy",
+      "cirrmri_112_2.npy"
+    ],
+    "114": [
+      "cirrmri_114_0.npy",
+      "cirrmri_114_1.npy",
+      "cirrmri_114_2.npy"
+    ],
+    "115": [
+      "cirrmri_115_0.npy",
+      "cirrmri_115_1.npy",
+      "cirrmri_115_2.npy"
+    ],
+    "116": [
+      "cirrmri_116_0.npy",
+      "cirrmri_116_1.npy",
+      "cirrmri_116_2.npy"
+    ],
+    "117": [
+      "cirrmri_117_0.npy",
+      "cirrmri_117_1.npy",
+      "cirrmri_117_2.npy"
+    ],
+    "118": [
+      "cirrmri_118_0.npy",
+      "cirrmri_118_1.npy",
+      "cirrmri_118_2.npy"
+    ],
+    "119": [
+      "cirrmri_119_0.npy",
+      "cirrmri_119_1.npy",
+      "cirrmri_119_2.npy"
+    ],
+    "12": [
+      "cirrmri_12_0.npy",
+      "cirrmri_12_1.npy",
+      "cirrmri_12_2.npy"
+    ],
+    "120": [
+      "cirrmri_120_0.npy",
+      "cirrmri_120_1.npy",
+      "cirrmri_120_2.npy"
+    ],
+    "121": [
+      "cirrmri_121_0.npy",
+      "cirrmri_121_1.npy",
+      "cirrmri_121_2.npy"
+    ],
+    "123": [
+      "cirrmri_123_0.npy",
+      "cirrmri_123_1.npy",
+      "cirrmri_123_2.npy"
+    ],
+    "125": [
+      "cirrmri_125_0.npy",
+      "cirrmri_125_1.npy",
+      "cirrmri_125_2.npy"
+    ],
+    "126": [
+      "cirrmri_126_0.npy",
+      "cirrmri_126_1.npy",
+      "cirrmri_126_2.npy"
+    ],
+    "127": [
+      "cirrmri_127_0.npy",
+      "cirrmri_127_1.npy",
+      "cirrmri_127_2.npy"
+    ],
+    "128": [
+      "cirrmri_128_0.npy",
+      "cirrmri_128_1.npy",
+      "cirrmri_128_2.npy"
+    ],
+    "129": [
+      "cirrmri_129_0.npy",
+      "cirrmri_129_1.npy",
+      "cirrmri_129_2.npy"
+    ],
+    "130": [
+      "cirrmri_130_0.npy",
+      "cirrmri_130_1.npy",
+      "cirrmri_130_2.npy"
+    ],
+    "131": [
+      "cirrmri_131_0.npy",
+      "cirrmri_131_1.npy",
+      "cirrmri_131_2.npy"
+    ],
+    "135": [
+      "cirrmri_135_0.npy",
+      "cirrmri_135_1.npy",
+      "cirrmri_135_2.npy"
+    ],
+    "136": [
+      "cirrmri_136_0.npy",
+      "cirrmri_136_1.npy",
+      "cirrmri_136_2.npy"
+    ],
+    "137": [
+      "cirrmri_137_0.npy",
+      "cirrmri_137_1.npy",
+      "cirrmri_137_2.npy"
+    ],
+    "140": [
+      "cirrmri_140_0.npy",
+      "cirrmri_140_1.npy",
+      "cirrmri_140_2.npy"
+    ],
+    "141": [
+      "cirrmri_141_0.npy",
+      "cirrmri_141_1.npy",
+      "cirrmri_141_2.npy"
+    ],
+    "142": [
+      "cirrmri_142_0.npy",
+      "cirrmri_142_1.npy",
+      "cirrmri_142_2.npy"
+    ],
+    "143": [
+      "cirrmri_143_0.npy",
+      "cirrmri_143_1.npy",
+      "cirrmri_143_2.npy"
+    ],
+    "144": [
+      "cirrmri_144_0.npy",
+      "cirrmri_144_1.npy",
+      "cirrmri_144_2.npy"
+    ],
+    "145": [
+      "cirrmri_145_0.npy",
+      "cirrmri_145_1.npy",
+      "cirrmri_145_2.npy"
+    ],
+    "146": [
+      "cirrmri_146_0.npy",
+      "cirrmri_146_1.npy",
+      "cirrmri_146_2.npy"
+    ],
+    "147": [
+      "cirrmri_147_0.npy",
+      "cirrmri_147_1.npy",
+      "cirrmri_147_2.npy"
+    ],
+    "149": [
+      "cirrmri_149_0.npy",
+      "cirrmri_149_1.npy",
+      "cirrmri_149_2.npy"
+    ],
+    "150": [
+      "cirrmri_150_0.npy",
+      "cirrmri_150_1.npy",
+      "cirrmri_150_2.npy"
+    ],
+    "152": [
+      "cirrmri_152_0.npy",
+      "cirrmri_152_1.npy",
+      "cirrmri_152_2.npy"
+    ],
+    "153": [
+      "cirrmri_153_0.npy",
+      "cirrmri_153_1.npy",
+      "cirrmri_153_2.npy"
+    ],
+    "154": [
+      "cirrmri_154_0.npy",
+      "cirrmri_154_1.npy",
+      "cirrmri_154_2.npy"
+    ],
+    "155": [
+      "cirrmri_155_0.npy",
+      "cirrmri_155_1.npy",
+      "cirrmri_155_2.npy"
+    ],
+    "157": [
+      "cirrmri_157_0.npy",
+      "cirrmri_157_1.npy",
+      "cirrmri_157_2.npy"
+    ],
+    "158": [
+      "cirrmri_158_0.npy",
+      "cirrmri_158_1.npy",
+      "cirrmri_158_2.npy"
+    ],
+    "160": [
+      "cirrmri_160_0.npy",
+      "cirrmri_160_1.npy",
+      "cirrmri_160_2.npy"
+    ],
+    "161": [
+      "cirrmri_161_0.npy",
+      "cirrmri_161_1.npy",
+      "cirrmri_161_2.npy"
+    ],
+    "162": [
+      "cirrmri_162_0.npy",
+      "cirrmri_162_1.npy",
+      "cirrmri_162_2.npy"
+    ],
+    "163": [
+      "cirrmri_163_0.npy",
+      "cirrmri_163_1.npy",
+      "cirrmri_163_2.npy"
+    ],
+    "164": [
+      "cirrmri_164_0.npy",
+      "cirrmri_164_1.npy",
+      "cirrmri_164_2.npy"
+    ],
+    "165": [
+      "cirrmri_165_0.npy",
+      "cirrmri_165_1.npy",
+      "cirrmri_165_2.npy"
+    ],
+    "168": [
+      "cirrmri_168_0.npy",
+      "cirrmri_168_1.npy",
+      "cirrmri_168_2.npy"
+    ],
+    "169": [
+      "cirrmri_169_0.npy",
+      "cirrmri_169_1.npy",
+      "cirrmri_169_2.npy"
+    ],
+    "17": [
+      "cirrmri_17_0.npy",
+      "cirrmri_17_1.npy",
+      "cirrmri_17_2.npy"
+    ],
+    "172": [
+      "cirrmri_172_0.npy",
+      "cirrmri_172_1.npy",
+      "cirrmri_172_2.npy"
+    ],
+    "173": [
+      "cirrmri_173_0.npy",
+      "cirrmri_173_1.npy",
+      "cirrmri_173_2.npy"
+    ],
+    "174": [
+      "cirrmri_174_0.npy",
+      "cirrmri_174_1.npy",
+      "cirrmri_174_2.npy"
+    ],
+    "175": [
+      "cirrmri_175_0.npy",
+      "cirrmri_175_1.npy",
+      "cirrmri_175_2.npy"
+    ],
+    "177": [
+      "cirrmri_177_0.npy",
+      "cirrmri_177_1.npy",
+      "cirrmri_177_2.npy"
+    ],
+    "178": [
+      "cirrmri_178_0.npy",
+      "cirrmri_178_1.npy",
+      "cirrmri_178_2.npy"
+    ],
+    "179": [
+      "cirrmri_179_0.npy",
+      "cirrmri_179_1.npy",
+      "cirrmri_179_2.npy"
+    ],
+    "18": [
+      "cirrmri_18_0.npy",
+      "cirrmri_18_1.npy",
+      "cirrmri_18_2.npy"
+    ],
+    "180": [
+      "cirrmri_180_0.npy",
+      "cirrmri_180_1.npy",
+      "cirrmri_180_2.npy"
+    ],
+    "182": [
+      "cirrmri_182_0.npy",
+      "cirrmri_182_1.npy",
+      "cirrmri_182_2.npy"
+    ],
+    "184": [
+      "cirrmri_184_0.npy",
+      "cirrmri_184_1.npy",
+      "cirrmri_184_2.npy"
+    ],
+    "186": [
+      "cirrmri_186_0.npy",
+      "cirrmri_186_1.npy",
+      "cirrmri_186_2.npy"
+    ],
+    "187": [
+      "cirrmri_187_0.npy",
+      "cirrmri_187_1.npy",
+      "cirrmri_187_2.npy"
+    ],
+    "189": [
+      "cirrmri_189_0.npy",
+      "cirrmri_189_1.npy",
+      "cirrmri_189_2.npy"
+    ],
+    "19": [
+      "cirrmri_19_0.npy",
+      "cirrmri_19_1.npy",
+      "cirrmri_19_2.npy"
+    ],
+    "191": [
+      "cirrmri_191_0.npy",
+      "cirrmri_191_1.npy",
+      "cirrmri_191_2.npy"
+    ],
+    "192": [
+      "cirrmri_192_0.npy",
+      "cirrmri_192_1.npy",
+      "cirrmri_192_2.npy"
+    ],
+    "193": [
+      "cirrmri_193_0.npy",
+      "cirrmri_193_1.npy",
+      "cirrmri_193_2.npy"
+    ],
+    "194": [
+      "cirrmri_194_0.npy",
+      "cirrmri_194_1.npy",
+      "cirrmri_194_2.npy"
+    ],
+    "195": [
+      "cirrmri_195_0.npy",
+      "cirrmri_195_1.npy",
+      "cirrmri_195_2.npy"
+    ],
+    "196": [
+      "cirrmri_196_0.npy",
+      "cirrmri_196_1.npy",
+      "cirrmri_196_2.npy"
+    ],
+    "198": [
+      "cirrmri_198_0.npy",
+      "cirrmri_198_1.npy",
+      "cirrmri_198_2.npy"
+    ],
+    "199": [
+      "cirrmri_199_0.npy",
+      "cirrmri_199_1.npy",
+      "cirrmri_199_2.npy"
+    ],
+    "20": [
+      "cirrmri_20_0.npy",
+      "cirrmri_20_1.npy",
+      "cirrmri_20_2.npy"
+    ],
+    "200": [
+      "cirrmri_200_0.npy",
+      "cirrmri_200_1.npy",
+      "cirrmri_200_2.npy"
+    ],
+    "201": [
+      "cirrmri_201_0.npy",
+      "cirrmri_201_1.npy",
+      "cirrmri_201_2.npy"
+    ],
+    "204": [
+      "cirrmri_204_0.npy",
+      "cirrmri_204_1.npy",
+      "cirrmri_204_2.npy"
+    ],
+    "208": [
+      "cirrmri_208_0.npy",
+      "cirrmri_208_1.npy",
+      "cirrmri_208_2.npy"
+    ],
+    "209": [
+      "cirrmri_209_0.npy",
+      "cirrmri_209_1.npy",
+      "cirrmri_209_2.npy"
+    ],
+    "211": [
+      "cirrmri_211_0.npy",
+      "cirrmri_211_1.npy",
+      "cirrmri_211_2.npy"
+    ],
+    "213": [
+      "cirrmri_213_0.npy",
+      "cirrmri_213_1.npy",
+      "cirrmri_213_2.npy"
+    ],
+    "214": [
+      "cirrmri_214_0.npy",
+      "cirrmri_214_1.npy",
+      "cirrmri_214_2.npy"
+    ],
+    "218": [
+      "cirrmri_218_0.npy",
+      "cirrmri_218_1.npy",
+      "cirrmri_218_2.npy"
+    ],
+    "22": [
+      "cirrmri_22_0.npy",
+      "cirrmri_22_1.npy",
+      "cirrmri_22_2.npy"
+    ],
+    "227": [
+      "cirrmri_227_0.npy",
+      "cirrmri_227_1.npy",
+      "cirrmri_227_2.npy"
+    ],
+    "229": [
+      "cirrmri_229_0.npy",
+      "cirrmri_229_1.npy",
+      "cirrmri_229_2.npy"
+    ],
+    "23": [
+      "cirrmri_23_0.npy",
+      "cirrmri_23_1.npy",
+      "cirrmri_23_2.npy"
+    ],
+    "230": [
+      "cirrmri_230_0.npy",
+      "cirrmri_230_1.npy",
+      "cirrmri_230_2.npy"
+    ],
+    "24": [
+      "cirrmri_24_0.npy",
+      "cirrmri_24_1.npy",
+      "cirrmri_24_2.npy"
+    ],
+    "244": [
+      "cirrmri_244_0.npy",
+      "cirrmri_244_1.npy",
+      "cirrmri_244_2.npy"
+    ],
+    "245": [
+      "cirrmri_245_0.npy",
+      "cirrmri_245_1.npy",
+      "cirrmri_245_2.npy"
+    ],
+    "246": [
+      "cirrmri_246_0.npy",
+      "cirrmri_246_1.npy",
+      "cirrmri_246_2.npy"
+    ],
+    "247": [
+      "cirrmri_247_0.npy",
+      "cirrmri_247_1.npy",
+      "cirrmri_247_2.npy"
+    ],
+    "248": [
+      "cirrmri_248_0.npy",
+      "cirrmri_248_1.npy",
+      "cirrmri_248_2.npy"
+    ],
+    "249": [
+      "cirrmri_249_0.npy",
+      "cirrmri_249_1.npy",
+      "cirrmri_249_2.npy"
+    ],
+    "25": [
+      "cirrmri_25_0.npy",
+      "cirrmri_25_1.npy",
+      "cirrmri_25_2.npy"
+    ],
+    "250": [
+      "cirrmri_250_0.npy",
+      "cirrmri_250_1.npy",
+      "cirrmri_250_2.npy"
+    ],
+    "252": [
+      "cirrmri_252_0.npy",
+      "cirrmri_252_1.npy",
+      "cirrmri_252_2.npy"
+    ],
+    "253": [
+      "cirrmri_253_0.npy",
+      "cirrmri_253_1.npy",
+      "cirrmri_253_2.npy"
+    ],
+    "254": [
+      "cirrmri_254_0.npy",
+      "cirrmri_254_1.npy",
+      "cirrmri_254_2.npy"
+    ],
+    "255": [
+      "cirrmri_255_0.npy",
+      "cirrmri_255_1.npy",
+      "cirrmri_255_2.npy"
+    ],
+    "256": [
+      "cirrmri_256_0.npy",
+      "cirrmri_256_1.npy",
+      "cirrmri_256_2.npy"
+    ],
+    "257": [
+      "cirrmri_257_0.npy",
+      "cirrmri_257_1.npy",
+      "cirrmri_257_2.npy"
+    ],
+    "259": [
+      "cirrmri_259_0.npy",
+      "cirrmri_259_1.npy",
+      "cirrmri_259_2.npy"
+    ],
+    "26": [
+      "cirrmri_26_0.npy",
+      "cirrmri_26_1.npy",
+      "cirrmri_26_2.npy"
+    ],
+    "261": [
+      "cirrmri_261_0.npy",
+      "cirrmri_261_1.npy",
+      "cirrmri_261_2.npy"
+    ],
+    "262": [
+      "cirrmri_262_0.npy",
+      "cirrmri_262_1.npy",
+      "cirrmri_262_2.npy"
+    ],
+    "263": [
+      "cirrmri_263_0.npy",
+      "cirrmri_263_1.npy",
+      "cirrmri_263_2.npy"
+    ],
+    "264": [
+      "cirrmri_264_0.npy",
+      "cirrmri_264_1.npy",
+      "cirrmri_264_2.npy"
+    ],
+    "267": [
+      "cirrmri_267_0.npy",
+      "cirrmri_267_1.npy",
+      "cirrmri_267_2.npy"
+    ],
+    "268": [
+      "cirrmri_268_0.npy",
+      "cirrmri_268_1.npy",
+      "cirrmri_268_2.npy"
+    ],
+    "269": [
+      "cirrmri_269_0.npy",
+      "cirrmri_269_1.npy",
+      "cirrmri_269_2.npy"
+    ],
+    "27": [
+      "cirrmri_27_0.npy",
+      "cirrmri_27_1.npy",
+      "cirrmri_27_2.npy"
+    ],
+    "272": [
+      "cirrmri_272_0.npy",
+      "cirrmri_272_1.npy",
+      "cirrmri_272_2.npy"
+    ],
+    "273": [
+      "cirrmri_273_0.npy",
+      "cirrmri_273_1.npy",
+      "cirrmri_273_2.npy"
+    ],
+    "274": [
+      "cirrmri_274_0.npy",
+      "cirrmri_274_1.npy",
+      "cirrmri_274_2.npy"
+    ],
+    "277": [
+      "cirrmri_277_0.npy",
+      "cirrmri_277_1.npy",
+      "cirrmri_277_2.npy"
+    ],
+    "28": [
+      "cirrmri_28_0.npy",
+      "cirrmri_28_1.npy",
+      "cirrmri_28_2.npy"
+    ],
+    "280": [
+      "cirrmri_280_0.npy",
+      "cirrmri_280_1.npy",
+      "cirrmri_280_2.npy"
+    ],
+    "282": [
+      "cirrmri_282_0.npy",
+      "cirrmri_282_1.npy",
+      "cirrmri_282_2.npy"
+    ],
+    "283": [
+      "cirrmri_283_0.npy",
+      "cirrmri_283_1.npy",
+      "cirrmri_283_2.npy"
+    ],
+    "284": [
+      "cirrmri_284_0.npy",
+      "cirrmri_284_1.npy",
+      "cirrmri_284_2.npy"
+    ],
+    "287": [
+      "cirrmri_287_0.npy",
+      "cirrmri_287_1.npy",
+      "cirrmri_287_2.npy"
+    ],
+    "288": [
+      "cirrmri_288_0.npy",
+      "cirrmri_288_1.npy",
+      "cirrmri_288_2.npy"
+    ],
+    "289": [
+      "cirrmri_289_0.npy",
+      "cirrmri_289_1.npy",
+      "cirrmri_289_2.npy"
+    ],
+    "29": [
+      "cirrmri_29_0.npy",
+      "cirrmri_29_1.npy",
+      "cirrmri_29_2.npy"
+    ],
+    "290": [
+      "cirrmri_290_0.npy",
+      "cirrmri_290_1.npy",
+      "cirrmri_290_2.npy"
+    ],
+    "291": [
+      "cirrmri_291_0.npy",
+      "cirrmri_291_1.npy",
+      "cirrmri_291_2.npy"
+    ],
+    "292": [
+      "cirrmri_292_0.npy",
+      "cirrmri_292_1.npy",
+      "cirrmri_292_2.npy"
+    ],
+    "293": [
+      "cirrmri_293_0.npy",
+      "cirrmri_293_1.npy",
+      "cirrmri_293_2.npy"
+    ],
+    "294": [
+      "cirrmri_294_0.npy",
+      "cirrmri_294_1.npy",
+      "cirrmri_294_2.npy"
+    ],
+    "295": [
+      "cirrmri_295_0.npy",
+      "cirrmri_295_1.npy",
+      "cirrmri_295_2.npy"
+    ],
+    "296": [
+      "cirrmri_296_0.npy",
+      "cirrmri_296_1.npy",
+      "cirrmri_296_2.npy"
+    ],
+    "297": [
+      "cirrmri_297_0.npy",
+      "cirrmri_297_1.npy",
+      "cirrmri_297_2.npy"
+    ],
+    "299": [
+      "cirrmri_299_0.npy",
+      "cirrmri_299_1.npy",
+      "cirrmri_299_2.npy"
+    ],
+    "3": [
+      "cirrmri_3_0.npy",
+      "cirrmri_3_1.npy",
+      "cirrmri_3_2.npy"
+    ],
+    "303": [
+      "cirrmri_303_0.npy",
+      "cirrmri_303_1.npy",
+      "cirrmri_303_2.npy"
+    ],
+    "304": [
+      "cirrmri_304_0.npy",
+      "cirrmri_304_1.npy",
+      "cirrmri_304_2.npy"
+    ],
+    "307": [
+      "cirrmri_307_0.npy",
+      "cirrmri_307_1.npy",
+      "cirrmri_307_2.npy"
+    ],
+    "308": [
+      "cirrmri_308_0.npy",
+      "cirrmri_308_1.npy",
+      "cirrmri_308_2.npy"
+    ],
+    "309": [
+      "cirrmri_309_0.npy",
+      "cirrmri_309_1.npy",
+      "cirrmri_309_2.npy"
+    ],
+    "31": [
+      "cirrmri_31_0.npy",
+      "cirrmri_31_1.npy",
+      "cirrmri_31_2.npy"
+    ],
+    "310": [
+      "cirrmri_310_0.npy",
+      "cirrmri_310_1.npy",
+      "cirrmri_310_2.npy"
+    ],
+    "311": [
+      "cirrmri_311_0.npy",
+      "cirrmri_311_1.npy",
+      "cirrmri_311_2.npy"
+    ],
+    "312": [
+      "cirrmri_312_0.npy",
+      "cirrmri_312_1.npy",
+      "cirrmri_312_2.npy"
+    ],
+    "314": [
+      "cirrmri_314_0.npy",
+      "cirrmri_314_1.npy",
+      "cirrmri_314_2.npy"
+    ],
+    "316": [
+      "cirrmri_316_0.npy",
+      "cirrmri_316_1.npy",
+      "cirrmri_316_2.npy"
+    ],
+    "317": [
+      "cirrmri_317_0.npy",
+      "cirrmri_317_1.npy",
+      "cirrmri_317_2.npy"
+    ],
+    "318": [
+      "cirrmri_318_0.npy",
+      "cirrmri_318_1.npy",
+      "cirrmri_318_2.npy"
+    ],
+    "319": [
+      "cirrmri_319_0.npy",
+      "cirrmri_319_1.npy",
+      "cirrmri_319_2.npy"
+    ],
+    "323": [
+      "cirrmri_323_0.npy",
+      "cirrmri_323_1.npy",
+      "cirrmri_323_2.npy"
+    ],
+    "325": [
+      "cirrmri_325_0.npy",
+      "cirrmri_325_1.npy",
+      "cirrmri_325_2.npy"
+    ],
+    "326": [
+      "cirrmri_326_0.npy",
+      "cirrmri_326_1.npy",
+      "cirrmri_326_2.npy"
+    ],
+    "327": [
+      "cirrmri_327_0.npy",
+      "cirrmri_327_1.npy",
+      "cirrmri_327_2.npy"
+    ],
+    "329": [
+      "cirrmri_329_0.npy",
+      "cirrmri_329_1.npy",
+      "cirrmri_329_2.npy"
+    ],
+    "332": [
+      "cirrmri_332_0.npy",
+      "cirrmri_332_1.npy",
+      "cirrmri_332_2.npy"
+    ],
+    "335": [
+      "cirrmri_335_0.npy",
+      "cirrmri_335_1.npy",
+      "cirrmri_335_2.npy"
+    ],
+    "337": [
+      "cirrmri_337_0.npy",
+      "cirrmri_337_1.npy",
+      "cirrmri_337_2.npy"
+    ],
+    "338": [
+      "cirrmri_338_0.npy",
+      "cirrmri_338_1.npy",
+      "cirrmri_338_2.npy"
+    ],
+    "339": [
+      "cirrmri_339_0.npy",
+      "cirrmri_339_1.npy",
+      "cirrmri_339_2.npy"
+    ],
+    "340": [
+      "cirrmri_340_0.npy",
+      "cirrmri_340_1.npy",
+      "cirrmri_340_2.npy"
+    ],
+    "343": [
+      "cirrmri_343_0.npy",
+      "cirrmri_343_1.npy",
+      "cirrmri_343_2.npy"
+    ],
+    "344": [
+      "cirrmri_344_0.npy",
+      "cirrmri_344_1.npy",
+      "cirrmri_344_2.npy"
+    ],
+    "345": [
+      "cirrmri_345_0.npy",
+      "cirrmri_345_1.npy",
+      "cirrmri_345_2.npy"
+    ],
+    "346": [
+      "cirrmri_346_0.npy",
+      "cirrmri_346_1.npy",
+      "cirrmri_346_2.npy"
+    ],
+    "347": [
+      "cirrmri_347_0.npy",
+      "cirrmri_347_1.npy",
+      "cirrmri_347_2.npy"
+    ],
+    "348": [
+      "cirrmri_348_0.npy",
+      "cirrmri_348_1.npy",
+      "cirrmri_348_2.npy"
+    ],
+    "35": [
+      "cirrmri_35_0.npy",
+      "cirrmri_35_1.npy",
+      "cirrmri_35_2.npy"
+    ],
+    "351": [
+      "cirrmri_351_0.npy",
+      "cirrmri_351_1.npy",
+      "cirrmri_351_2.npy"
+    ],
+    "352": [
+      "cirrmri_352_0.npy",
+      "cirrmri_352_1.npy",
+      "cirrmri_352_2.npy"
+    ],
+    "353": [
+      "cirrmri_353_0.npy",
+      "cirrmri_353_1.npy",
+      "cirrmri_353_2.npy"
+    ],
+    "354": [
+      "cirrmri_354_0.npy",
+      "cirrmri_354_1.npy",
+      "cirrmri_354_2.npy"
+    ],
+    "355": [
+      "cirrmri_355_0.npy",
+      "cirrmri_355_1.npy",
+      "cirrmri_355_2.npy"
+    ],
+    "357": [
+      "cirrmri_357_0.npy",
+      "cirrmri_357_1.npy",
+      "cirrmri_357_2.npy"
+    ],
+    "361": [
+      "cirrmri_361_0.npy",
+      "cirrmri_361_1.npy",
+      "cirrmri_361_2.npy"
+    ],
+    "362": [
+      "cirrmri_362_0.npy",
+      "cirrmri_362_1.npy",
+      "cirrmri_362_2.npy"
+    ],
+    "363": [
+      "cirrmri_363_0.npy",
+      "cirrmri_363_1.npy",
+      "cirrmri_363_2.npy"
+    ],
+    "365": [
+      "cirrmri_365_0.npy",
+      "cirrmri_365_1.npy",
+      "cirrmri_365_2.npy"
+    ],
+    "366": [
+      "cirrmri_366_0.npy",
+      "cirrmri_366_1.npy",
+      "cirrmri_366_2.npy"
+    ],
+    "369": [
+      "cirrmri_369_0.npy",
+      "cirrmri_369_1.npy",
+      "cirrmri_369_2.npy"
+    ],
+    "37": [
+      "cirrmri_37_0.npy",
+      "cirrmri_37_1.npy",
+      "cirrmri_37_2.npy"
+    ],
+    "371": [
+      "cirrmri_371_0.npy",
+      "cirrmri_371_1.npy",
+      "cirrmri_371_2.npy"
+    ],
+    "374": [
+      "cirrmri_374_0.npy",
+      "cirrmri_374_1.npy",
+      "cirrmri_374_2.npy"
+    ],
+    "375": [
+      "cirrmri_375_0.npy",
+      "cirrmri_375_1.npy",
+      "cirrmri_375_2.npy"
+    ],
+    "376": [
+      "cirrmri_376_0.npy",
+      "cirrmri_376_1.npy",
+      "cirrmri_376_2.npy"
+    ],
+    "377": [
+      "cirrmri_377_0.npy",
+      "cirrmri_377_1.npy",
+      "cirrmri_377_2.npy"
+    ],
+    "378": [
+      "cirrmri_378_0.npy",
+      "cirrmri_378_1.npy",
+      "cirrmri_378_2.npy"
+    ],
+    "379": [
+      "cirrmri_379_0.npy",
+      "cirrmri_379_1.npy",
+      "cirrmri_379_2.npy"
+    ],
+    "38": [
+      "cirrmri_38_0.npy",
+      "cirrmri_38_1.npy",
+      "cirrmri_38_2.npy"
+    ],
+    "380": [
+      "cirrmri_380_0.npy",
+      "cirrmri_380_1.npy",
+      "cirrmri_380_2.npy"
+    ],
+    "381": [
+      "cirrmri_381_0.npy",
+      "cirrmri_381_1.npy",
+      "cirrmri_381_2.npy"
+    ],
+    "382": [
+      "cirrmri_382_0.npy",
+      "cirrmri_382_1.npy",
+      "cirrmri_382_2.npy"
+    ],
+    "383": [
+      "cirrmri_383_0.npy",
+      "cirrmri_383_1.npy",
+      "cirrmri_383_2.npy"
+    ],
+    "386": [
+      "cirrmri_386_0.npy",
+      "cirrmri_386_1.npy",
+      "cirrmri_386_2.npy"
+    ],
+    "388": [
+      "cirrmri_388_0.npy",
+      "cirrmri_388_1.npy",
+      "cirrmri_388_2.npy"
+    ],
+    "389": [
+      "cirrmri_389_0.npy",
+      "cirrmri_389_1.npy",
+      "cirrmri_389_2.npy"
+    ],
+    "391": [
+      "cirrmri_391_0.npy",
+      "cirrmri_391_1.npy",
+      "cirrmri_391_2.npy"
+    ],
+    "392": [
+      "cirrmri_392_0.npy",
+      "cirrmri_392_1.npy",
+      "cirrmri_392_2.npy"
+    ],
+    "394": [
+      "cirrmri_394_0.npy",
+      "cirrmri_394_1.npy",
+      "cirrmri_394_2.npy"
+    ],
+    "396": [
+      "cirrmri_396_0.npy",
+      "cirrmri_396_1.npy",
+      "cirrmri_396_2.npy"
+    ],
+    "397": [
+      "cirrmri_397_0.npy",
+      "cirrmri_397_1.npy",
+      "cirrmri_397_2.npy"
+    ],
+    "399": [
+      "cirrmri_399_0.npy",
+      "cirrmri_399_1.npy",
+      "cirrmri_399_2.npy"
+    ],
+    "4": [
+      "cirrmri_4_0.npy",
+      "cirrmri_4_1.npy",
+      "cirrmri_4_2.npy"
+    ],
+    "40": [
+      "cirrmri_40_0.npy",
+      "cirrmri_40_1.npy",
+      "cirrmri_40_2.npy"
+    ],
+    "400": [
+      "cirrmri_400_0.npy",
+      "cirrmri_400_1.npy",
+      "cirrmri_400_2.npy"
+    ],
+    "401": [
+      "cirrmri_401_0.npy",
+      "cirrmri_401_1.npy",
+      "cirrmri_401_2.npy"
+    ],
+    "403": [
+      "cirrmri_403_0.npy",
+      "cirrmri_403_1.npy",
+      "cirrmri_403_2.npy"
+    ],
+    "406": [
+      "cirrmri_406_0.npy",
+      "cirrmri_406_1.npy",
+      "cirrmri_406_2.npy"
+    ],
+    "407": [
+      "cirrmri_407_0.npy",
+      "cirrmri_407_1.npy",
+      "cirrmri_407_2.npy"
+    ],
+    "408": [
+      "cirrmri_408_0.npy",
+      "cirrmri_408_1.npy",
+      "cirrmri_408_2.npy"
+    ],
+    "410": [
+      "cirrmri_410_0.npy",
+      "cirrmri_410_1.npy",
+      "cirrmri_410_2.npy"
+    ],
+    "411": [
+      "cirrmri_411_0.npy",
+      "cirrmri_411_1.npy",
+      "cirrmri_411_2.npy"
+    ],
+    "412": [
+      "cirrmri_412_0.npy",
+      "cirrmri_412_1.npy",
+      "cirrmri_412_2.npy"
+    ],
+    "416": [
+      "cirrmri_416_0.npy",
+      "cirrmri_416_1.npy",
+      "cirrmri_416_2.npy"
+    ],
+    "419": [
+      "cirrmri_419_0.npy",
+      "cirrmri_419_1.npy",
+      "cirrmri_419_2.npy"
+    ],
+    "42": [
+      "cirrmri_42_0.npy",
+      "cirrmri_42_1.npy",
+      "cirrmri_42_2.npy"
+    ],
+    "420": [
+      "cirrmri_420_0.npy",
+      "cirrmri_420_1.npy",
+      "cirrmri_420_2.npy"
+    ],
+    "421": [
+      "cirrmri_421_0.npy",
+      "cirrmri_421_1.npy",
+      "cirrmri_421_2.npy"
+    ],
+    "422": [
+      "cirrmri_422_0.npy",
+      "cirrmri_422_1.npy",
+      "cirrmri_422_2.npy"
+    ],
+    "423": [
+      "cirrmri_423_0.npy",
+      "cirrmri_423_1.npy",
+      "cirrmri_423_2.npy"
+    ],
+    "425": [
+      "cirrmri_425_0.npy",
+      "cirrmri_425_1.npy",
+      "cirrmri_425_2.npy"
+    ],
+    "427": [
+      "cirrmri_427_0.npy",
+      "cirrmri_427_1.npy",
+      "cirrmri_427_2.npy"
+    ],
+    "429": [
+      "cirrmri_429_0.npy",
+      "cirrmri_429_1.npy",
+      "cirrmri_429_2.npy"
+    ],
+    "43": [
+      "cirrmri_43_0.npy",
+      "cirrmri_43_1.npy",
+      "cirrmri_43_2.npy"
+    ],
+    "430": [
+      "cirrmri_430_0.npy",
+      "cirrmri_430_1.npy",
+      "cirrmri_430_2.npy"
+    ],
+    "431": [
+      "cirrmri_431_0.npy",
+      "cirrmri_431_1.npy",
+      "cirrmri_431_2.npy"
+    ],
+    "432": [
+      "cirrmri_432_0.npy",
+      "cirrmri_432_1.npy",
+      "cirrmri_432_2.npy"
+    ],
+    "433": [
+      "cirrmri_433_0.npy",
+      "cirrmri_433_1.npy",
+      "cirrmri_433_2.npy"
+    ],
+    "434": [
+      "cirrmri_434_0.npy",
+      "cirrmri_434_1.npy",
+      "cirrmri_434_2.npy"
+    ],
+    "437": [
+      "cirrmri_437_0.npy",
+      "cirrmri_437_1.npy",
+      "cirrmri_437_2.npy"
+    ],
+    "438": [
+      "cirrmri_438_0.npy",
+      "cirrmri_438_1.npy",
+      "cirrmri_438_2.npy"
+    ],
+    "44": [
+      "cirrmri_44_0.npy",
+      "cirrmri_44_1.npy",
+      "cirrmri_44_2.npy"
+    ],
+    "440": [
+      "cirrmri_440_0.npy",
+      "cirrmri_440_1.npy",
+      "cirrmri_440_2.npy"
+    ],
+    "441": [
+      "cirrmri_441_0.npy",
+      "cirrmri_441_1.npy",
+      "cirrmri_441_2.npy"
+    ],
+    "442": [
+      "cirrmri_442_0.npy",
+      "cirrmri_442_1.npy",
+      "cirrmri_442_2.npy"
+    ],
+    "443": [
+      "cirrmri_443_0.npy",
+      "cirrmri_443_1.npy",
+      "cirrmri_443_2.npy"
+    ],
+    "445": [
+      "cirrmri_445_0.npy",
+      "cirrmri_445_1.npy",
+      "cirrmri_445_2.npy"
+    ],
+    "446": [
+      "cirrmri_446_0.npy",
+      "cirrmri_446_1.npy",
+      "cirrmri_446_2.npy"
+    ],
+    "447": [
+      "cirrmri_447_0.npy",
+      "cirrmri_447_1.npy",
+      "cirrmri_447_2.npy"
+    ],
+    "448": [
+      "cirrmri_448_0.npy",
+      "cirrmri_448_1.npy",
+      "cirrmri_448_2.npy"
+    ],
+    "449": [
+      "cirrmri_449_0.npy",
+      "cirrmri_449_1.npy",
+      "cirrmri_449_2.npy"
+    ],
+    "452": [
+      "cirrmri_452_0.npy",
+      "cirrmri_452_1.npy",
+      "cirrmri_452_2.npy"
+    ],
+    "458": [
+      "cirrmri_458_0.npy",
+      "cirrmri_458_1.npy",
+      "cirrmri_458_2.npy"
+    ],
+    "459": [
+      "cirrmri_459_0.npy",
+      "cirrmri_459_1.npy",
+      "cirrmri_459_2.npy"
+    ],
+    "46": [
+      "cirrmri_46_0.npy",
+      "cirrmri_46_1.npy",
+      "cirrmri_46_2.npy"
+    ],
+    "460": [
+      "cirrmri_460_0.npy",
+      "cirrmri_460_1.npy",
+      "cirrmri_460_2.npy"
+    ],
+    "463": [
+      "cirrmri_463_0.npy",
+      "cirrmri_463_1.npy",
+      "cirrmri_463_2.npy"
+    ],
+    "464": [
+      "cirrmri_464_0.npy",
+      "cirrmri_464_1.npy",
+      "cirrmri_464_2.npy"
+    ],
+    "47": [
+      "cirrmri_47_0.npy",
+      "cirrmri_47_1.npy",
+      "cirrmri_47_2.npy"
+    ],
+    "471": [
+      "cirrmri_471_0.npy",
+      "cirrmri_471_1.npy",
+      "cirrmri_471_2.npy"
+    ],
+    "58": [
+      "cirrmri_58_0.npy",
+      "cirrmri_58_1.npy",
+      "cirrmri_58_2.npy"
+    ],
+    "60": [
+      "cirrmri_60_0.npy",
+      "cirrmri_60_1.npy",
+      "cirrmri_60_2.npy"
+    ],
+    "62": [
+      "cirrmri_62_0.npy",
+      "cirrmri_62_1.npy",
+      "cirrmri_62_2.npy"
+    ],
+    "63": [
+      "cirrmri_63_0.npy",
+      "cirrmri_63_1.npy",
+      "cirrmri_63_2.npy"
+    ],
+    "64": [
+      "cirrmri_64_0.npy",
+      "cirrmri_64_1.npy",
+      "cirrmri_64_2.npy"
+    ],
+    "65": [
+      "cirrmri_65_0.npy",
+      "cirrmri_65_1.npy",
+      "cirrmri_65_2.npy"
+    ],
+    "68": [
+      "cirrmri_68_0.npy",
+      "cirrmri_68_1.npy",
+      "cirrmri_68_2.npy"
+    ],
+    "69": [
+      "cirrmri_69_0.npy",
+      "cirrmri_69_1.npy",
+      "cirrmri_69_2.npy"
+    ],
+    "72": [
+      "cirrmri_72_0.npy",
+      "cirrmri_72_1.npy",
+      "cirrmri_72_2.npy"
+    ],
+    "73": [
+      "cirrmri_73_0.npy",
+      "cirrmri_73_1.npy",
+      "cirrmri_73_2.npy"
+    ],
+    "74": [
+      "cirrmri_74_0.npy",
+      "cirrmri_74_1.npy",
+      "cirrmri_74_2.npy"
+    ],
+    "76": [
+      "cirrmri_76_0.npy",
+      "cirrmri_76_1.npy",
+      "cirrmri_76_2.npy"
+    ],
+    "77": [
+      "cirrmri_77_0.npy",
+      "cirrmri_77_1.npy",
+      "cirrmri_77_2.npy"
+    ],
+    "78": [
+      "cirrmri_78_0.npy",
+      "cirrmri_78_1.npy",
+      "cirrmri_78_2.npy"
+    ],
+    "79": [
+      "cirrmri_79_0.npy",
+      "cirrmri_79_1.npy",
+      "cirrmri_79_2.npy"
+    ],
+    "8": [
+      "cirrmri_8_0.npy",
+      "cirrmri_8_1.npy",
+      "cirrmri_8_2.npy"
+    ],
+    "80": [
+      "cirrmri_80_0.npy",
+      "cirrmri_80_1.npy",
+      "cirrmri_80_2.npy"
+    ],
+    "81": [
+      "cirrmri_81_0.npy",
+      "cirrmri_81_1.npy",
+      "cirrmri_81_2.npy"
+    ],
+    "82": [
+      "cirrmri_82_0.npy",
+      "cirrmri_82_1.npy",
+      "cirrmri_82_2.npy"
+    ],
+    "84": [
+      "cirrmri_84_0.npy",
+      "cirrmri_84_1.npy",
+      "cirrmri_84_2.npy"
+    ],
+    "85": [
+      "cirrmri_85_0.npy",
+      "cirrmri_85_1.npy",
+      "cirrmri_85_2.npy"
+    ],
+    "88": [
+      "cirrmri_88_0.npy",
+      "cirrmri_88_1.npy",
+      "cirrmri_88_2.npy"
+    ],
+    "89": [
+      "cirrmri_89_0.npy",
+      "cirrmri_89_1.npy",
+      "cirrmri_89_2.npy"
+    ],
+    "9": [
+      "cirrmri_9_0.npy",
+      "cirrmri_9_1.npy",
+      "cirrmri_9_2.npy"
+    ],
+    "91": [
+      "cirrmri_91_0.npy",
+      "cirrmri_91_1.npy",
+      "cirrmri_91_2.npy"
+    ],
+    "92": [
+      "cirrmri_92_0.npy",
+      "cirrmri_92_1.npy",
+      "cirrmri_92_2.npy"
+    ],
+    "93": [
+      "cirrmri_93_0.npy",
+      "cirrmri_93_1.npy",
+      "cirrmri_93_2.npy"
+    ],
+    "94": [
+      "cirrmri_94_0.npy",
+      "cirrmri_94_1.npy",
+      "cirrmri_94_2.npy"
+    ],
+    "95": [
+      "cirrmri_95_0.npy",
+      "cirrmri_95_1.npy",
+      "cirrmri_95_2.npy"
+    ],
+    "96": [
+      "cirrmri_96_0.npy",
+      "cirrmri_96_1.npy",
+      "cirrmri_96_2.npy"
+    ],
+    "99": [
+      "cirrmri_99_0.npy",
+      "cirrmri_99_1.npy",
+      "cirrmri_99_2.npy"
+    ],
+    "393": [
+      "cirrmri_393_0.npy",
+      "cirrmri_393_1.npy",
+      "cirrmri_393_2.npy"
+    ],
+    "472": [
+      "cirrmri_472_0.npy",
+      "cirrmri_472_1.npy",
+      "cirrmri_472_2.npy"
+    ],
+    "479": [
+      "cirrmri_479_0.npy",
+      "cirrmri_479_1.npy",
+      "cirrmri_479_2.npy"
+    ],
+    "48": [
+      "cirrmri_48_0.npy",
+      "cirrmri_48_1.npy",
+      "cirrmri_48_2.npy"
+    ],
+    "481": [
+      "cirrmri_481_0.npy",
+      "cirrmri_481_1.npy",
+      "cirrmri_481_2.npy"
+    ],
+    "482": [
+      "cirrmri_482_0.npy",
+      "cirrmri_482_1.npy",
+      "cirrmri_482_2.npy"
+    ],
+    "483": [
+      "cirrmri_483_0.npy",
+      "cirrmri_483_1.npy",
+      "cirrmri_483_2.npy"
+    ],
+    "486": [
+      "cirrmri_486_0.npy",
+      "cirrmri_486_1.npy",
+      "cirrmri_486_2.npy"
+    ],
+    "487": [
+      "cirrmri_487_0.npy",
+      "cirrmri_487_1.npy",
+      "cirrmri_487_2.npy"
+    ],
+    "488": [
+      "cirrmri_488_0.npy",
+      "cirrmri_488_1.npy",
+      "cirrmri_488_2.npy"
+    ],
+    "489": [
+      "cirrmri_489_0.npy",
+      "cirrmri_489_1.npy",
+      "cirrmri_489_2.npy"
+    ],
+    "490": [
+      "cirrmri_490_0.npy",
+      "cirrmri_490_1.npy",
+      "cirrmri_490_2.npy"
+    ],
+    "492": [
+      "cirrmri_492_0.npy",
+      "cirrmri_492_1.npy",
+      "cirrmri_492_2.npy"
+    ],
+    "493": [
+      "cirrmri_493_0.npy",
+      "cirrmri_493_1.npy",
+      "cirrmri_493_2.npy"
+    ],
+    "495": [
+      "cirrmri_495_0.npy",
+      "cirrmri_495_1.npy",
+      "cirrmri_495_2.npy"
+    ],
+    "497": [
+      "cirrmri_497_0.npy",
+      "cirrmri_497_1.npy",
+      "cirrmri_497_2.npy"
+    ],
+    "498": [
+      "cirrmri_498_0.npy",
+      "cirrmri_498_1.npy",
+      "cirrmri_498_2.npy"
+    ],
+    "5": [
+      "cirrmri_5_0.npy",
+      "cirrmri_5_1.npy",
+      "cirrmri_5_2.npy"
+    ],
+    "50": [
+      "cirrmri_50_0.npy",
+      "cirrmri_50_1.npy",
+      "cirrmri_50_2.npy"
+    ],
+    "500": [
+      "cirrmri_500_0.npy",
+      "cirrmri_500_1.npy",
+      "cirrmri_500_2.npy"
+    ],
+    "501": [
+      "cirrmri_501_0.npy",
+      "cirrmri_501_1.npy",
+      "cirrmri_501_2.npy"
+    ],
+    "502": [
+      "cirrmri_502_0.npy",
+      "cirrmri_502_1.npy",
+      "cirrmri_502_2.npy"
+    ],
+    "506": [
+      "cirrmri_506_0.npy",
+      "cirrmri_506_1.npy",
+      "cirrmri_506_2.npy"
+    ],
+    "507": [
+      "cirrmri_507_0.npy",
+      "cirrmri_507_1.npy",
+      "cirrmri_507_2.npy"
+    ],
+    "509": [
+      "cirrmri_509_0.npy",
+      "cirrmri_509_1.npy",
+      "cirrmri_509_2.npy"
+    ],
+    "51": [
+      "cirrmri_51_0.npy",
+      "cirrmri_51_1.npy",
+      "cirrmri_51_2.npy"
+    ],
+    "510": [
+      "cirrmri_510_0.npy",
+      "cirrmri_510_1.npy",
+      "cirrmri_510_2.npy"
+    ],
+    "511": [
+      "cirrmri_511_0.npy",
+      "cirrmri_511_1.npy",
+      "cirrmri_511_2.npy"
+    ],
+    "512": [
+      "cirrmri_512_0.npy",
+      "cirrmri_512_1.npy",
+      "cirrmri_512_2.npy"
+    ],
+    "53": [
+      "cirrmri_53_0.npy",
+      "cirrmri_53_1.npy",
+      "cirrmri_53_2.npy"
+    ],
+    "56": [
+      "cirrmri_56_0.npy",
+      "cirrmri_56_1.npy",
+      "cirrmri_56_2.npy"
+    ]
+  },
+  "healthy": {
+    "1": [
+      "cirrmri_healthy_1_0.npy",
+      "cirrmri_healthy_1_1.npy",
+      "cirrmri_healthy_1_2.npy"
+    ],
+    "11": [
+      "cirrmri_healthy_11_0.npy",
+      "cirrmri_healthy_11_1.npy",
+      "cirrmri_healthy_11_2.npy"
+    ],
+    "12": [
+      "cirrmri_healthy_12_0.npy",
+      "cirrmri_healthy_12_1.npy",
+      "cirrmri_healthy_12_2.npy"
+    ],
+    "13": [
+      "cirrmri_healthy_13_0.npy",
+      "cirrmri_healthy_13_1.npy",
+      "cirrmri_healthy_13_2.npy"
+    ],
+    "15": [
+      "cirrmri_healthy_15_0.npy",
+      "cirrmri_healthy_15_1.npy",
+      "cirrmri_healthy_15_2.npy"
+    ],
+    "16": [
+      "cirrmri_healthy_16_0.npy",
+      "cirrmri_healthy_16_1.npy",
+      "cirrmri_healthy_16_2.npy"
+    ],
+    "17": [
+      "cirrmri_healthy_17_0.npy",
+      "cirrmri_healthy_17_1.npy",
+      "cirrmri_healthy_17_2.npy"
+    ],
+    "18": [
+      "cirrmri_healthy_18_0.npy",
+      "cirrmri_healthy_18_1.npy",
+      "cirrmri_healthy_18_2.npy"
+    ],
+    "19": [
+      "cirrmri_healthy_19_0.npy",
+      "cirrmri_healthy_19_1.npy",
+      "cirrmri_healthy_19_2.npy"
+    ],
+    "2": [
+      "cirrmri_healthy_2_0.npy",
+      "cirrmri_healthy_2_1.npy",
+      "cirrmri_healthy_2_2.npy"
+    ],
+    "22": [
+      "cirrmri_healthy_22_0.npy",
+      "cirrmri_healthy_22_1.npy",
+      "cirrmri_healthy_22_2.npy"
+    ],
+    "23": [
+      "cirrmri_healthy_23_0.npy",
+      "cirrmri_healthy_23_1.npy",
+      "cirrmri_healthy_23_2.npy"
+    ],
+    "24": [
+      "cirrmri_healthy_24_0.npy",
+      "cirrmri_healthy_24_1.npy",
+      "cirrmri_healthy_24_2.npy"
+    ],
+    "25": [
+      "cirrmri_healthy_25_0.npy",
+      "cirrmri_healthy_25_1.npy",
+      "cirrmri_healthy_25_2.npy"
+    ],
+    "26": [
+      "cirrmri_healthy_26_0.npy",
+      "cirrmri_healthy_26_1.npy",
+      "cirrmri_healthy_26_2.npy"
+    ],
+    "27": [
+      "cirrmri_healthy_27_0.npy",
+      "cirrmri_healthy_27_1.npy",
+      "cirrmri_healthy_27_2.npy"
+    ],
+    "29": [
+      "cirrmri_healthy_29_0.npy",
+      "cirrmri_healthy_29_1.npy",
+      "cirrmri_healthy_29_2.npy"
+    ],
+    "3": [
+      "cirrmri_healthy_3_0.npy",
+      "cirrmri_healthy_3_1.npy",
+      "cirrmri_healthy_3_2.npy"
+    ],
+    "30": [
+      "cirrmri_healthy_30_0.npy",
+      "cirrmri_healthy_30_1.npy",
+      "cirrmri_healthy_30_2.npy"
+    ],
+    "31": [
+      "cirrmri_healthy_31_0.npy",
+      "cirrmri_healthy_31_1.npy",
+      "cirrmri_healthy_31_2.npy"
+    ],
+    "32": [
+      "cirrmri_healthy_32_0.npy",
+      "cirrmri_healthy_32_1.npy",
+      "cirrmri_healthy_32_2.npy"
+    ],
+    "33": [
+      "cirrmri_healthy_33_0.npy",
+      "cirrmri_healthy_33_1.npy",
+      "cirrmri_healthy_33_2.npy"
+    ],
+    "34": [
+      "cirrmri_healthy_34_0.npy",
+      "cirrmri_healthy_34_1.npy",
+      "cirrmri_healthy_34_2.npy"
+    ],
+    "35": [
+      "cirrmri_healthy_35_0.npy",
+      "cirrmri_healthy_35_1.npy",
+      "cirrmri_healthy_35_2.npy"
+    ],
+    "36": [
+      "cirrmri_healthy_36_0.npy",
+      "cirrmri_healthy_36_1.npy",
+      "cirrmri_healthy_36_2.npy"
+    ],
+    "39": [
+      "cirrmri_healthy_39_0.npy",
+      "cirrmri_healthy_39_1.npy",
+      "cirrmri_healthy_39_2.npy"
+    ],
+    "4": [
+      "cirrmri_healthy_4_0.npy",
+      "cirrmri_healthy_4_1.npy",
+      "cirrmri_healthy_4_2.npy"
+    ],
+    "40": [
+      "cirrmri_healthy_40_0.npy",
+      "cirrmri_healthy_40_1.npy",
+      "cirrmri_healthy_40_2.npy"
+    ],
+    "41": [
+      "cirrmri_healthy_41_0.npy",
+      "cirrmri_healthy_41_1.npy",
+      "cirrmri_healthy_41_2.npy"
+    ],
+    "43": [
+      "cirrmri_healthy_43_0.npy",
+      "cirrmri_healthy_43_1.npy",
+      "cirrmri_healthy_43_2.npy"
+    ],
+    "45": [
+      "cirrmri_healthy_45_0.npy",
+      "cirrmri_healthy_45_1.npy",
+      "cirrmri_healthy_45_2.npy"
+    ],
+    "46": [
+      "cirrmri_healthy_46_0.npy",
+      "cirrmri_healthy_46_1.npy",
+      "cirrmri_healthy_46_2.npy"
+    ],
+    "47": [
+      "cirrmri_healthy_47_0.npy",
+      "cirrmri_healthy_47_1.npy",
+      "cirrmri_healthy_47_2.npy"
+    ],
+    "49": [
+      "cirrmri_healthy_49_0.npy",
+      "cirrmri_healthy_49_1.npy",
+      "cirrmri_healthy_49_2.npy"
+    ],
+    "51": [
+      "cirrmri_healthy_51_0.npy",
+      "cirrmri_healthy_51_1.npy",
+      "cirrmri_healthy_51_2.npy"
+    ],
+    "53": [
+      "cirrmri_healthy_53_0.npy",
+      "cirrmri_healthy_53_1.npy",
+      "cirrmri_healthy_53_2.npy"
+    ],
+    "54": [
+      "cirrmri_healthy_54_0.npy",
+      "cirrmri_healthy_54_1.npy",
+      "cirrmri_healthy_54_2.npy"
+    ],
+    "59": [
+      "cirrmri_healthy_59_0.npy",
+      "cirrmri_healthy_59_1.npy",
+      "cirrmri_healthy_59_2.npy"
+    ],
+    "60": [
+      "cirrmri_healthy_60_0.npy",
+      "cirrmri_healthy_60_1.npy",
+      "cirrmri_healthy_60_2.npy"
+    ],
+    "61": [
+      "cirrmri_healthy_61_0.npy",
+      "cirrmri_healthy_61_1.npy",
+      "cirrmri_healthy_61_2.npy"
+    ],
+    "63": [
+      "cirrmri_healthy_63_0.npy",
+      "cirrmri_healthy_63_1.npy",
+      "cirrmri_healthy_63_2.npy"
+    ],
+    "65": [
+      "cirrmri_healthy_65_0.npy",
+      "cirrmri_healthy_65_1.npy",
+      "cirrmri_healthy_65_2.npy"
+    ],
+    "66": [
+      "cirrmri_healthy_66_0.npy",
+      "cirrmri_healthy_66_1.npy",
+      "cirrmri_healthy_66_2.npy"
+    ],
+    "67": [
+      "cirrmri_healthy_67_0.npy",
+      "cirrmri_healthy_67_1.npy",
+      "cirrmri_healthy_67_2.npy"
+    ],
+    "68": [
+      "cirrmri_healthy_68_0.npy",
+      "cirrmri_healthy_68_1.npy",
+      "cirrmri_healthy_68_2.npy"
+    ],
+    "7": [
+      "cirrmri_healthy_7_0.npy",
+      "cirrmri_healthy_7_1.npy",
+      "cirrmri_healthy_7_2.npy"
+    ],
+    "70": [
+      "cirrmri_healthy_70_0.npy",
+      "cirrmri_healthy_70_1.npy",
+      "cirrmri_healthy_70_2.npy"
+    ],
+    "71": [
+      "cirrmri_healthy_71_0.npy",
+      "cirrmri_healthy_71_1.npy",
+      "cirrmri_healthy_71_2.npy"
+    ],
+    "72": [
+      "cirrmri_healthy_72_0.npy",
+      "cirrmri_healthy_72_1.npy",
+      "cirrmri_healthy_72_2.npy"
+    ],
+    "73": [
+      "cirrmri_healthy_73_0.npy",
+      "cirrmri_healthy_73_1.npy",
+      "cirrmri_healthy_73_2.npy"
+    ],
+    "75": [
+      "cirrmri_healthy_75_0.npy",
+      "cirrmri_healthy_75_1.npy",
+      "cirrmri_healthy_75_2.npy"
+    ],
+    "76": [
+      "cirrmri_healthy_76_0.npy",
+      "cirrmri_healthy_76_1.npy",
+      "cirrmri_healthy_76_2.npy"
+    ],
+    "77": [
+      "cirrmri_healthy_77_0.npy",
+      "cirrmri_healthy_77_1.npy",
+      "cirrmri_healthy_77_2.npy"
+    ],
+    "79": [
+      "cirrmri_healthy_79_0.npy",
+      "cirrmri_healthy_79_1.npy",
+      "cirrmri_healthy_79_2.npy"
+    ],
+    "9": [
+      "cirrmri_healthy_9_0.npy",
+      "cirrmri_healthy_9_1.npy",
+      "cirrmri_healthy_9_2.npy"
+    ]
+  },
+  "source_splits": {
+    "10": "train",
+    "100": "train",
+    "102": "train",
+    "103": "train",
+    "105": "train",
+    "106": "train",
+    "108": "train",
+    "109": "train",
+    "110": "train",
+    "111": "train",
+    "112": "train",
+    "114": "train",
+    "115": "train",
+    "116": "train",
+    "117": "train",
+    "118": "train",
+    "119": "train",
+    "12": "train",
+    "120": "train",
+    "121": "train",
+    "123": "train",
+    "125": "train",
+    "126": "train",
+    "127": "train",
+    "128": "train",
+    "129": "train",
+    "130": "train",
+    "131": "train",
+    "135": "train",
+    "136": "train",
+    "137": "train",
+    "140": "train",
+    "141": "train",
+    "142": "train",
+    "143": "train",
+    "144": "train",
+    "145": "train",
+    "146": "train",
+    "147": "train",
+    "149": "train",
+    "150": "train",
+    "152": "train",
+    "153": "train",
+    "154": "train",
+    "155": "train",
+    "157": "train",
+    "158": "train",
+    "160": "train",
+    "161": "train",
+    "162": "train",
+    "163": "train",
+    "164": "train",
+    "165": "train",
+    "168": "train",
+    "169": "train",
+    "17": "train",
+    "172": "train",
+    "173": "train",
+    "174": "train",
+    "175": "train",
+    "177": "train",
+    "178": "train",
+    "179": "train",
+    "18": "train",
+    "180": "train",
+    "182": "train",
+    "184": "train",
+    "186": "train",
+    "187": "train",
+    "189": "train",
+    "19": "train",
+    "191": "train",
+    "192": "train",
+    "193": "train",
+    "194": "train",
+    "195": "train",
+    "196": "train",
+    "198": "train",
+    "199": "train",
+    "20": "train",
+    "200": "train",
+    "201": "train",
+    "204": "train",
+    "208": "train",
+    "209": "train",
+    "211": "train",
+    "213": "train",
+    "214": "train",
+    "218": "train",
+    "22": "train",
+    "227": "train",
+    "229": "train",
+    "23": "train",
+    "230": "train",
+    "24": "train",
+    "244": "train",
+    "245": "train",
+    "246": "train",
+    "247": "train",
+    "248": "train",
+    "249": "train",
+    "25": "train",
+    "250": "train",
+    "252": "train",
+    "253": "train",
+    "254": "train",
+    "255": "train",
+    "256": "train",
+    "257": "train",
+    "259": "train",
+    "26": "train",
+    "261": "train",
+    "262": "train",
+    "263": "train",
+    "264": "train",
+    "267": "train",
+    "268": "train",
+    "269": "train",
+    "27": "train",
+    "272": "train",
+    "273": "train",
+    "274": "train",
+    "277": "train",
+    "28": "train",
+    "280": "train",
+    "282": "train",
+    "283": "train",
+    "284": "train",
+    "287": "train",
+    "288": "train",
+    "289": "train",
+    "29": "train",
+    "290": "train",
+    "291": "train",
+    "292": "train",
+    "293": "train",
+    "294": "train",
+    "295": "train",
+    "296": "train",
+    "297": "train",
+    "299": "train",
+    "3": "train",
+    "303": "train",
+    "304": "train",
+    "307": "train",
+    "308": "train",
+    "309": "train",
+    "31": "train",
+    "310": "train",
+    "311": "train",
+    "312": "train",
+    "314": "train",
+    "316": "train",
+    "317": "train",
+    "318": "train",
+    "319": "train",
+    "323": "train",
+    "325": "train",
+    "326": "train",
+    "327": "train",
+    "329": "train",
+    "332": "train",
+    "335": "train",
+    "337": "train",
+    "338": "train",
+    "339": "train",
+    "340": "train",
+    "343": "train",
+    "344": "train",
+    "345": "train",
+    "346": "train",
+    "347": "train",
+    "348": "train",
+    "35": "train",
+    "351": "train",
+    "352": "train",
+    "353": "train",
+    "354": "train",
+    "355": "train",
+    "357": "train",
+    "361": "train",
+    "362": "train",
+    "363": "train",
+    "365": "train",
+    "366": "train",
+    "369": "train",
+    "37": "train",
+    "371": "train",
+    "374": "train",
+    "375": "train",
+    "376": "train",
+    "377": "train",
+    "378": "train",
+    "379": "train",
+    "38": "train",
+    "380": "train",
+    "381": "train",
+    "382": "train",
+    "383": "train",
+    "386": "train",
+    "388": "train",
+    "389": "train",
+    "391": "train",
+    "392": "train",
+    "394": "train",
+    "396": "train",
+    "397": "train",
+    "399": "train",
+    "4": "train",
+    "40": "train",
+    "400": "train",
+    "401": "train",
+    "403": "train",
+    "406": "train",
+    "407": "train",
+    "408": "train",
+    "410": "train",
+    "411": "train",
+    "412": "train",
+    "416": "train",
+    "419": "train",
+    "42": "train",
+    "420": "train",
+    "421": "train",
+    "422": "train",
+    "423": "train",
+    "425": "train",
+    "427": "train",
+    "429": "train",
+    "43": "train",
+    "430": "train",
+    "431": "train",
+    "432": "train",
+    "433": "train",
+    "434": "train",
+    "437": "train",
+    "438": "train",
+    "44": "train",
+    "440": "train",
+    "441": "train",
+    "442": "train",
+    "443": "train",
+    "445": "train",
+    "446": "train",
+    "447": "train",
+    "448": "train",
+    "449": "train",
+    "452": "train",
+    "458": "train",
+    "459": "train",
+    "46": "train",
+    "460": "train",
+    "463": "train",
+    "464": "train",
+    "47": "train",
+    "471": "train",
+    "58": "test",
+    "60": "test",
+    "62": "test",
+    "63": "test",
+    "64": "test",
+    "65": "test",
+    "68": "test",
+    "69": "test",
+    "72": "test",
+    "73": "test",
+    "74": "test",
+    "76": "test",
+    "77": "test",
+    "78": "test",
+    "79": "test",
+    "8": "test",
+    "80": "test",
+    "81": "test",
+    "82": "test",
+    "84": "test",
+    "85": "test",
+    "88": "test",
+    "89": "test",
+    "9": "test",
+    "91": "test",
+    "92": "test",
+    "93": "test",
+    "94": "test",
+    "95": "test",
+    "96": "test",
+    "99": "test",
+    "393": "valid",
+    "472": "valid",
+    "479": "valid",
+    "48": "valid",
+    "481": "valid",
+    "482": "valid",
+    "483": "valid",
+    "486": "valid",
+    "487": "valid",
+    "488": "valid",
+    "489": "valid",
+    "490": "valid",
+    "492": "valid",
+    "493": "valid",
+    "495": "valid",
+    "497": "valid",
+    "498": "valid",
+    "5": "valid",
+    "50": "valid",
+    "500": "valid",
+    "501": "valid",
+    "502": "valid",
+    "506": "valid",
+    "507": "valid",
+    "509": "valid",
+    "51": "valid",
+    "510": "valid",
+    "511": "valid",
+    "512": "valid",
+    "53": "valid",
+    "56": "valid"
+  },
+  "total_cirrhosis_slices": 954,
+  "total_healthy_slices": 165,
+  "total_slices": 1119,
+  "slices_per_patient": 3
+}

@@ -1,0 +1,45 @@
+{
+  "detection": {
+    "accuracy": 0.9230769230769231,
+    "auc_roc": 0.9166666666666666,
+    "sensitivity": 0.9166666666666666,
+    "specificity": 1.0,
+    "f1": 0.9565217391304348,
+    "threshold": 0.39978691935539246
+  },
+  "uncertainty": {
+    "ece": 0.2003641426563263,
+    "mean_detection_uncertainty": 0.001091799815185368,
+    "n_flagged_for_review": 0,
+    "pct_flagged": 0.0
+  },
+  "staging": {
+    "f1_macro": 0.21052631578947367,
+    "cohen_kappa": -0.151898734177215,
+    "accuracy": 0.46153846153846156
+  },
+  "severity": {
+    "mae": 0.2823352744946113,
+    "rmse": 0.3430886211985205
+  },
+  "threshold_optimisation": {
+    "youden": {
+      "method": "youden",
+      "threshold": 0.39978691935539246,
+      "value": 0.9166666666666666
+    },
+    "f1": {
+      "method": "f1",
+      "threshold": 0.3882465064525604,
+      "value": 0.9600000000000001
+    },
+    "default_threshold_detection": {
+      "accuracy": 0.6923076923076923,
+      "auc_roc": 0.9166666666666666,
+      "sensitivity": 0.6666666666666666,
+      "specificity": 1.0,
+      "f1": 0.8,
+      "threshold": 0.5
+    }
+  }
+}
