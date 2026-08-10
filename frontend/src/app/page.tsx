@@ -59,6 +59,11 @@ export default function DashboardPage() {
   const detProb = analysis?.predictions.detection_probability ?? 0;
   const detTone =
     detProb >= 0.5 ? ("danger" as const) : ("success" as const);
+  const severityScore =
+    analysis?.predictions.severity_meld ??
+    analysis?.predictions.severity_score ??
+    0;
+  const severityName = analysis?.predictions.severity_name ?? "MELD";
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
@@ -102,8 +107,8 @@ export default function DashboardPage() {
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <MetricCard
                   label="Detection probability"
-                  value={`${(detProb * 100).toFixed(1)}%`}
-                  sublabel={analysis.predictions.detection_label}
+                  label={`Severity (${severityName})`}
+                  value={severityScore.toFixed(1)}
                   tone={detTone}
                   icon="chart"
                   delay={0}

@@ -35,11 +35,10 @@ from src.training.confidence_gated_training import (
     build_loss,
 )
 from src.utils.logger import get_logger, load_config, set_seed, get_device
+from src.data.augmentation import build_train_transform_from_cfg, build_val_transform
 
 logger = get_logger(__name__)
 
-
-from torchvision import transforms
 
 def build_dataloaders(cfg):
     """Build train/val dataloaders from the resolved experiment dataset."""
@@ -52,11 +51,12 @@ def build_dataloaders(cfg):
         int(dataset_info["stage_num_classes"]),
     )
 
-    train_transform = transforms.Compose([
-        transforms.RandomHorizontalFlip(),
-        transforms.RandomRotation(15),
-        transforms.ColorJitter(brightness=0.1, contrast=0.1),
-    ])
+    train_transform = build_train_transform_from_cfg(cfg)
+    val_transform = build_val_transform(cfg.data.image_size)
+
+    # Get tabular noise factor from config
+    aug_cfg = getattr(getattr(cfg.data, "augmentation", None), "tabular", None)
+    tabular_noise = float(getattr(aug_cfg, "gaussian_noise_factor", 0.0)) if aug_cfg else 0.0
 
     train_ds = MultimodalLiverDataset(
         csv_path=str(dataset_info["train_csv"]),
@@ -64,6 +64,7 @@ def build_dataloaders(cfg):
         image_dir=dataset_info["image_dir"],
         image_size=cfg.data.image_size,
         transform=train_transform,
+        tabular_noise_factor=tabular_noise,
     )
     val_csv_path = dataset_info.get("val_csv", dataset_info["test_csv"])
     val_ds = MultimodalLiverDataset(
@@ -71,7 +72,7 @@ def build_dataloaders(cfg):
         feature_names=feature_names,
         image_dir=dataset_info["image_dir"],
         image_size=cfg.data.image_size,
-        transform=None,
+        transform=val_transform,
     )
 
     train_loader = DataLoader(
@@ -237,7 +238,7 @@ def train(
     checkpoint_out: str | None = None,
     use_cgct: bool | None = None,
 ) -> str:
-    """Run the full Phase-3 training loop.
+    """Run the full Phase-3 training loop with 5-fold Stratified CV.
 
     Args:
         config_path:    Path to config YAML.
@@ -254,64 +255,179 @@ def train(
     set_seed(cfg.seed)
     device = get_device()
 
-    train_loader, val_loader, dataset_info = build_dataloaders(cfg)
+    # Load dataset
+    dataset_info = resolve_experiment_dataset(cfg, require_train=True, require_test=True)
     feature_names = list(dataset_info["feature_names"])
-    model = build_model(cfg).to(device)
-    loss_fn = build_loss(cfg).to(device)
+    
+    train_transform = build_train_transform_from_cfg(cfg)
+    val_transform = build_val_transform(cfg.data.image_size)
+    aug_cfg = getattr(getattr(cfg.data, "augmentation", None), "tabular", None)
+    tabular_noise = float(getattr(aug_cfg, "gaussian_noise_factor", 0.0)) if aug_cfg else 0.0
 
-    optimizer = torch.optim.AdamW(
-        model.parameters(), lr=cfg.training.lr, weight_decay=cfg.training.weight_decay
+    # Base datasets for subsets
+    full_train_ds_for_train = MultimodalLiverDataset(
+        csv_path=str(dataset_info["train_csv"]),
+        feature_names=feature_names,
+        image_dir=dataset_info["image_dir"],
+        image_size=cfg.data.image_size,
+        transform=train_transform,
+        tabular_noise_factor=tabular_noise,
     )
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
-        optimizer, T_max=cfg.training.epochs
+    full_train_ds_for_val = MultimodalLiverDataset(
+        csv_path=str(dataset_info["train_csv"]),
+        feature_names=feature_names,
+        image_dir=dataset_info["image_dir"],
+        image_size=cfg.data.image_size,
+        transform=val_transform,
     )
 
+    import pandas as pd
+    from sklearn.model_selection import StratifiedKFold
+    from torch.utils.data import Subset
+    import json
+
+    df = pd.read_csv(dataset_info["train_csv"])
+    y_stage = df["staging_label"].values
+
+    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    
     ckpt_dir = Path(cfg.paths.checkpoints_dir)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
-    ckpt_stem = checkpoint_out if checkpoint_out else "cmcht_xai_best"
-    best_ckpt = ckpt_dir / f"{ckpt_stem}.pth"
-    best_val_loss = float("inf")
-
+    
+    cv_results = {}
+    best_overall_f1 = -1.0
+    best_fold = -1
+    
     logger.info(
-        "Starting training: %d epochs | fusion=%s | heads=%s | cgct=%s",
+        "Starting 5-fold CV: %d epochs | fusion=%s | heads=%s | cgct=%s",
         cfg.training.epochs, cfg.model.fusion.fusion_type,
         cfg.model.heads.head_type, cfg.training.use_cgct,
     )
 
-    for epoch in range(cfg.training.epochs):
-        train_metrics = train_one_epoch(
-            model, train_loader, loss_fn, optimizer, device, cfg, epoch, feature_names
+    for fold, (train_idx, val_idx) in enumerate(skf.split(np.zeros(len(y_stage)), y_stage)):
+        logger.info(f"=== Starting Fold {fold} ===")
+        
+        train_sub = Subset(full_train_ds_for_train, train_idx)
+        val_sub = Subset(full_train_ds_for_val, val_idx)
+        
+        train_loader = DataLoader(
+            train_sub, batch_size=cfg.training.batch_size, shuffle=True,
+            num_workers=cfg.training.num_workers, drop_last=False,
         )
-        val_metrics = validate(model, val_loader, loss_fn, device, cfg)
-        scheduler.step()
+        val_loader = DataLoader(
+            val_sub, batch_size=cfg.training.batch_size, shuffle=False,
+            num_workers=cfg.training.num_workers,
+        )
+        
+        model = build_model(cfg).to(device)
+        loss_fn = build_loss(cfg).to(device)
+        optimizer = torch.optim.AdamW(
+            model.parameters(), lr=cfg.training.lr, weight_decay=cfg.training.weight_decay
+        )
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, T_max=cfg.training.epochs
+        )
 
-        val_loss = val_metrics["val_loss"]
-        if val_loss < best_val_loss:
-            best_val_loss = val_loss
-            torch.save({
-                "model_state_dict": model.state_dict(),
-                "epoch": epoch,
-                "val_metrics": val_metrics,
-                "config": {
-                    "fusion_type": cfg.model.fusion.fusion_type,
-                    "head_type": cfg.model.heads.head_type,
-                    "use_cgct": cfg.training.use_cgct,
-                },
-            }, best_ckpt)
+        fold_best_staging_ckpt = ckpt_dir / f"fold_{fold}_best_staging.pth"
+        fold_best_loss_ckpt = ckpt_dir / f"fold_{fold}_best_loss.pth"
+        
+        best_val_loss = float("inf")
+        best_stage_f1 = 0.0
+        fold_best_metrics = {}
+        
+        fold_history = {
+            "epoch": [],
+            "train_loss": [],
+            "val_loss": [],
+            "stage_f1": [],
+            "det_acc": [],
+            "sev_mae": []
+        }
 
-        if (epoch + 1) % 5 == 0 or epoch == 0:
-            logger.info(
-                "Epoch %d/%d | train_loss=%.4f | val_loss=%.4f | "
-                "det_acc=%.3f | stage_f1=%.3f | sev_mae=%.3f",
-                epoch + 1, cfg.training.epochs,
-                train_metrics["total"], val_loss,
-                val_metrics.get("detection", {}).get("accuracy", 0),
-                val_metrics.get("staging", {}).get("f1_macro", 0),
-                val_metrics.get("severity", {}).get("mae", 0),
+        for epoch in range(cfg.training.epochs):
+            train_metrics = train_one_epoch(
+                model, train_loader, loss_fn, optimizer, device, cfg, epoch, feature_names
             )
+            val_metrics = validate(model, val_loader, loss_fn, device, cfg)
+            scheduler.step()
 
-    logger.info("Training complete. Best checkpoint: %s (val_loss=%.4f)", best_ckpt, best_val_loss)
-    return str(best_ckpt)
+            val_loss = val_metrics["val_loss"]
+            stage_f1 = val_metrics.get("staging", {}).get("f1_macro", 0)
+            det_acc = val_metrics.get("detection", {}).get("accuracy", 0)
+            sev_mae = val_metrics.get("severity", {}).get("mae", 0)
+
+            fold_history["epoch"].append(epoch + 1)
+            fold_history["train_loss"].append(train_metrics["total"])
+            fold_history["val_loss"].append(val_loss)
+            fold_history["stage_f1"].append(stage_f1)
+            fold_history["det_acc"].append(det_acc)
+            fold_history["sev_mae"].append(sev_mae)
+
+            if val_loss < best_val_loss:
+                best_val_loss = val_loss
+                torch.save({
+                    "model_state_dict": model.state_dict(),
+                    "epoch": epoch,
+                    "val_metrics": val_metrics,
+                    "config": {
+                        "fusion_type": cfg.model.fusion.fusion_type,
+                        "head_type": cfg.model.heads.head_type,
+                        "use_cgct": cfg.training.use_cgct,
+                    },
+                }, fold_best_loss_ckpt)
+
+            if stage_f1 > best_stage_f1:
+                best_stage_f1 = stage_f1
+                fold_best_metrics = val_metrics
+                torch.save({
+                    "model_state_dict": model.state_dict(),
+                    "epoch": epoch,
+                    "val_metrics": val_metrics,
+                    "config": {
+                        "fusion_type": cfg.model.fusion.fusion_type,
+                        "head_type": cfg.model.heads.head_type,
+                        "use_cgct": cfg.training.use_cgct,
+                    },
+                }, fold_best_staging_ckpt)
+
+        with open(ckpt_dir / f"fold_{fold}_history.json", "w") as f:
+            json.dump(fold_history, f)
+            
+        logger.info(
+            "Fold %d complete. Best val_loss=%.4f, Best stage_f1=%.4f",
+            fold, best_val_loss, best_stage_f1
+        )
+            
+        cv_results[f"fold_{fold}"] = fold_best_metrics
+        if best_stage_f1 > best_overall_f1:
+            best_overall_f1 = best_stage_f1
+            best_fold = fold
+
+    # compute mean and std
+    def extract_metric(fold_metrics, task, metric):
+        try:
+            return fold_metrics[task][metric]
+        except KeyError:
+            return 0.0
+
+    auc_list = [extract_metric(cv_results[f"fold_{i}"], "detection", "auc_roc") for i in range(5)]
+    f1_list = [extract_metric(cv_results[f"fold_{i}"], "staging", "f1_macro") for i in range(5)]
+    mae_list = [extract_metric(cv_results[f"fold_{i}"], "severity", "mae") for i in range(5)]
+
+    cv_results["mean_std"] = {
+        "detection_auc": f"{np.mean(auc_list):.3f} ± {np.std(auc_list):.3f}",
+        "staging_f1": f"{np.mean(f1_list):.3f} ± {np.std(f1_list):.3f}",
+        "severity_mae": f"{np.mean(mae_list):.3f} ± {np.std(mae_list):.3f}",
+    }
+    cv_results["best_fold"] = best_fold
+
+    results_dir = Path("results/final")
+    results_dir.mkdir(parents=True, exist_ok=True)
+    with open(results_dir / "cv_results.json", "w") as f:
+        json.dump(cv_results, f, indent=2)
+
+    logger.info("CV complete. Results saved to results/final/cv_results.json")
+    return str(ckpt_dir / f"fold_{best_fold}_best_staging.pth")
 
 
 if __name__ == "__main__":

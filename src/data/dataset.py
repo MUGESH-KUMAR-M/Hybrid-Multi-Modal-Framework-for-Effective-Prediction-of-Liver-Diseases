@@ -16,6 +16,12 @@ from torch.utils.data import Dataset
 
 from src.utils.logger import get_logger
 
+try:
+    import albumentations as A
+    _HAS_ALBUMENTATIONS = True
+except ImportError:
+    _HAS_ALBUMENTATIONS = False
+
 logger = get_logger(__name__)
 
 
@@ -123,12 +129,19 @@ class MultimodalLiverDataset(Dataset):
         image_size: int = 224,
         image_channels: int = 3,
         transform: Optional[Callable] = None,
+        tabular_noise_factor: float = 0.0,
     ):
         self.df = pd.read_csv(csv_path)
         self.feature_names = list(feature_names)
         self.image_size = image_size
         self.image_channels = image_channels
         self.transform = transform
+        self.tabular_noise_factor = tabular_noise_factor
+        self._use_albumentations = (
+            _HAS_ALBUMENTATIONS
+            and transform is not None
+            and isinstance(transform, A.Compose)
+        )
 
         self.image_array = None
         if image_array_path and Path(image_array_path).exists():
@@ -139,7 +152,7 @@ class MultimodalLiverDataset(Dataset):
     def __len__(self) -> int:
         return len(self.df)
 
-    def _load_image(self, row: pd.Series) -> torch.Tensor:
+    def _load_image(self, row: pd.Series):
         if self.image_array is not None and "image_index" in row:
             img = self.image_array[int(row["image_index"])]
         elif "image_path" in row and pd.notna(row.get("image_path", None)) and str(row["image_path"]).strip():
@@ -162,6 +175,21 @@ class MultimodalLiverDataset(Dataset):
         elif img.ndim == 3 and img.shape[0] != self.image_channels:
             img = img[:self.image_channels]
 
+        # --- Albumentations path: return HWC numpy array ---
+        if self._use_albumentations:
+            # Convert CHW -> HWC for albumentations
+            if img.ndim == 3:
+                img = np.transpose(img, (1, 2, 0))  # CHW -> HWC
+            # Resize if needed before augmentation
+            if img.shape[0] != self.image_size or img.shape[1] != self.image_size:
+                import cv2
+                img = cv2.resize(
+                    img, (self.image_size, self.image_size),
+                    interpolation=cv2.INTER_LINEAR,
+                )
+            return img  # numpy HWC, augmentation applied in __getitem__
+
+        # --- Legacy torchvision path: return tensor ---
         t = torch.from_numpy(img).float()
         if t.shape[-1] != self.image_size or t.shape[-2] != self.image_size:
             t = torch.nn.functional.interpolate(
@@ -174,14 +202,29 @@ class MultimodalLiverDataset(Dataset):
 
     def __getitem__(self, idx: int) -> dict:
         row = self.df.iloc[idx]
-        tabular = torch.tensor(
-            [float(row[f]) for f in self.feature_names], dtype=torch.float32
+        tabular = np.array(
+            [float(row[f]) for f in self.feature_names], dtype=np.float32
         )
+
+        # Online tabular Gaussian noise (training only)
+        if self.tabular_noise_factor > 0:
+            from src.data.augmentation import add_tabular_gaussian_noise
+            tabular = add_tabular_gaussian_noise(tabular, self.tabular_noise_factor)
+
         image = self._load_image(row)
+
+        # Apply Albumentations transform (expects HWC numpy, returns tensor)
+        if self._use_albumentations and isinstance(image, np.ndarray):
+            augmented = self.transform(image=image)
+            image = augmented["image"]  # already a tensor from ToTensorV2
+
+        # Ensure image is a tensor (legacy path already returns tensor)
+        if isinstance(image, np.ndarray):
+            image = torch.from_numpy(image).float()
 
         return {
             "image": image,
-            "tabular": tabular,
+            "tabular": torch.from_numpy(tabular) if isinstance(tabular, np.ndarray) else tabular,
             "detection_label": torch.tensor(float(row.get("detection_label", 0)), dtype=torch.float32),
             "staging_label": torch.tensor(int(row.get("staging_label", 0)), dtype=torch.long),
             "severity_label": torch.tensor(float(row.get("severity_label", 0.0)), dtype=torch.float32),

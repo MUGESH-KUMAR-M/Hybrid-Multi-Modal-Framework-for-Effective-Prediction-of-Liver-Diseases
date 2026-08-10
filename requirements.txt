@@ -37,7 +37,10 @@ dice-ml==0.12
 alibi-detect==0.13.0
 
 # Data balancing
-imbalanced-learn==0.12.3
+imbalanced-learn==0.14.2
+
+# Image augmentation (medically-safe transforms for ultrasound)
+albumentations==1.4.3
 
 # API (dashboard backend)
 fastapi==0.111.0
