@@ -1,0 +1,123 @@
+{
+  "fold_0": {
+    "detection": {
+      "accuracy": 0.9,
+      "auc_roc": 0.9340659340659341,
+      "sensitivity": 0.9230769230769231,
+      "specificity": 0.8571428571428571,
+      "f1": 0.9230769230769231,
+      "threshold": 0.5
+    },
+    "uncertainty": {
+      "ece": 0.16516313105821606
+    },
+    "staging": {
+      "f1_macro": 0.7503607503607502,
+      "cohen_kappa": 0.6226415094339622,
+      "accuracy": 0.75
+    },
+    "severity": {
+      "mae": 0.1881748078390956,
+      "rmse": 0.2479965668634579
+    },
+    "val_loss": 0.6273404955863953
+  },
+  "fold_1": {
+    "detection": {
+      "accuracy": 0.85,
+      "auc_roc": 0.9340659340659342,
+      "sensitivity": 0.8461538461538461,
+      "specificity": 0.8571428571428571,
+      "f1": 0.8799999999999999,
+      "threshold": 0.5
+    },
+    "uncertainty": {
+      "ece": 0.1485990032553673
+    },
+    "staging": {
+      "f1_macro": 0.8015873015873015,
+      "cohen_kappa": 0.701492537313433,
+      "accuracy": 0.8
+    },
+    "severity": {
+      "mae": 0.16389624951407314,
+      "rmse": 0.21034088413563903
+    },
+    "val_loss": 0.5022997260093689
+  },
+  "fold_2": {
+    "detection": {
+      "accuracy": 0.85,
+      "auc_roc": 0.9450549450549451,
+      "sensitivity": 0.8461538461538461,
+      "specificity": 0.8571428571428571,
+      "f1": 0.8799999999999999,
+      "threshold": 0.5
+    },
+    "uncertainty": {
+      "ece": 0.10274836942553522
+    },
+    "staging": {
+      "f1_macro": 0.7083722377840024,
+      "cohen_kappa": 0.6197718631178708,
+      "accuracy": 0.75
+    },
+    "severity": {
+      "mae": 0.2136692814528942,
+      "rmse": 0.22959170418825559
+    },
+    "val_loss": 0.5359456539154053
+  },
+  "fold_3": {
+    "detection": {
+      "accuracy": 0.95,
+      "auc_roc": 0.9761904761904762,
+      "sensitivity": 0.9285714285714286,
+      "specificity": 1.0,
+      "f1": 0.962962962962963,
+      "threshold": 0.5
+    },
+    "uncertainty": {
+      "ece": 0.10743041038513185
+    },
+    "staging": {
+      "f1_macro": 0.8521367521367521,
+      "cohen_kappa": 0.7752808988764045,
+      "accuracy": 0.85
+    },
+    "severity": {
+      "mae": 0.16127282474189997,
+      "rmse": 0.23284684352064777
+    },
+    "val_loss": 0.46521028876304626
+  },
+  "fold_4": {
+    "detection": {
+      "accuracy": 1.0,
+      "auc_roc": 1.0,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "f1": 1.0,
+      "threshold": 0.5
+    },
+    "uncertainty": {
+      "ece": 0.13346362662942787
+    },
+    "staging": {
+      "f1_macro": 0.7373737373737373,
+      "cohen_kappa": 0.6090534979423867,
+      "accuracy": 0.7368421052631579
+    },
+    "severity": {
+      "mae": 0.21537986829092629,
+      "rmse": 0.2807443436225757
+    },
+    "val_loss": 0.4729534685611725
+  },
+  "mean_std": {
+    "detection_auc": "0.958 \u00b1 0.026",
+    "staging_f1": "0.770 \u00b1 0.051",
+    "severity_mae": "0.188 \u00b1 0.023"
+  },
+  "best_fold": 3
+}

@@ -1,0 +1,40 @@
+{
+  "total_elapsed_seconds": 85.76,
+  "phases": [
+    {
+      "phase": 1,
+      "title": "Data Preprocessing",
+      "status": "SUCCESS",
+      "elapsed_seconds": 13.87,
+      "detail": "4 datasets processed successfully"
+    },
+    {
+      "phase": 2,
+      "title": "SimCLR Pre-training",
+      "status": "SUCCESS",
+      "elapsed_seconds": 45.58,
+      "detail": "Encoder saved to checkpoints\\simclr_encoder.pth"
+    },
+    {
+      "phase": 3,
+      "title": "Hybrid Model Training",
+      "status": "SUCCESS",
+      "elapsed_seconds": 21.9,
+      "detail": "Best checkpoint: checkpoints\\cmcht_xai_best.pth"
+    },
+    {
+      "phase": 4,
+      "title": "Explainability",
+      "status": "SKIPPED",
+      "elapsed_seconds": 0,
+      "detail": "--skip-xai flag"
+    },
+    {
+      "phase": 5,
+      "title": "Evaluation & Ablation",
+      "status": "SUCCESS",
+      "elapsed_seconds": 4.43,
+      "detail": "Det Acc=0.889 | Stage F1=0.238"
+    }
+  ]
+}
