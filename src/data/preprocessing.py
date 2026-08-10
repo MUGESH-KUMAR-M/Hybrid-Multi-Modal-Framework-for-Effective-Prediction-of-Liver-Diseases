@@ -37,9 +37,16 @@ from sklearn.preprocessing import LabelEncoder, StandardScaler
 
 try:
     from imblearn.over_sampling import SMOTE
+    from imblearn.combine import SMOTETomek
     _HAS_SMOTE = True
 except ImportError:  # pragma: no cover
     _HAS_SMOTE = False
+
+try:
+    from ctgan import CTGAN
+    _HAS_CTGAN = True
+except ImportError:
+    _HAS_CTGAN = False
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -210,12 +217,71 @@ def preprocess_cirrhosis() -> Dict:
     X_tr_scaled = scaler.fit_transform(X_tr)
     X_te_scaled = scaler.transform(X_te)
 
-    PROC_DIR.mkdir(parents=True, exist_ok=True)
+    # SMOTETomek for 4-class staging balance (combines SMOTE + Tomek link removal)
     label_cols = [c for c in ["staging_label", "severity_label", "detection_label"] if c in df_imputed.columns]
+    train_labels = df_imputed.iloc[idx_tr][label_cols].values if label_cols else None
+
+    if _HAS_SMOTE and "staging_label" in label_cols:
+        staging_labels = df_imputed.iloc[idx_tr]["staging_label"].values.astype(int)
+        try:
+            smt = SMOTETomek(random_state=42)
+            X_tr_resampled, y_tr_resampled = smt.fit_resample(X_tr_scaled, staging_labels)
+            report["steps"].append(
+                f"SMOTETomek applied to training set: "
+                f"{dict(zip(*np.unique(staging_labels, return_counts=True)))} "
+                f"-> {dict(zip(*np.unique(y_tr_resampled, return_counts=True)))}"
+            )
+            # Reconstruct all label columns for resampled data
+            # For new synthetic rows, detection_label=1 and severity_label is interpolated
+            resampled_labels = np.zeros((len(X_tr_resampled), len(label_cols)))
+            resampled_labels[:len(staging_labels)] = train_labels
+            for i in range(len(staging_labels), len(X_tr_resampled)):
+                resampled_labels[i, label_cols.index("staging_label")] = y_tr_resampled[i]
+                if "detection_label" in label_cols:
+                    resampled_labels[i, label_cols.index("detection_label")] = 1
+                if "severity_label" in label_cols:
+                    resampled_labels[i, label_cols.index("severity_label")] = (
+                        df_imputed.iloc[idx_tr]["severity_label"].values.astype(int).mean()
+                    )
+            X_tr_scaled = X_tr_resampled
+            train_labels = resampled_labels
+        except Exception as exc:
+            report["steps"].append(f"SMOTETomek failed ({exc}), using original data")
+    else:
+        if not _HAS_SMOTE:
+            report["steps"].append("SMOTETomek skipped (imbalanced-learn not installed)")
+
+    # Optional CTGAN synthetic data generation
+    if _HAS_CTGAN:
+        try:
+            # Only generate if we have enough training data
+            if len(X_tr_scaled) >= 50:
+                train_df_for_ctgan = pd.DataFrame(X_tr_scaled, columns=feature_cols)
+                for li, lc in enumerate(label_cols):
+                    train_df_for_ctgan[lc] = train_labels[:, li] if train_labels is not None else 0
+                discrete_cols_ctgan = [c for c in label_cols if c in train_df_for_ctgan.columns]
+                ctgan = CTGAN(epochs=300, verbose=False)
+                ctgan.fit(train_df_for_ctgan, discrete_cols_ctgan)
+                synthetic = ctgan.sample(500)
+                # Append synthetic rows
+                X_synthetic = synthetic[feature_cols].values
+                X_tr_scaled = np.vstack([X_tr_scaled, X_synthetic])
+                syn_labels = synthetic[label_cols].values
+                train_labels = np.vstack([train_labels, syn_labels])
+                report["steps"].append(f"CTGAN: generated 500 synthetic rows, total train={len(X_tr_scaled)}")
+        except Exception as exc:
+            report["steps"].append(f"CTGAN failed ({exc}), continuing without synthetic data")
+
+    PROC_DIR.mkdir(parents=True, exist_ok=True)
     train_out = pd.DataFrame(X_tr_scaled, columns=feature_cols)
     test_out = pd.DataFrame(X_te_scaled, columns=feature_cols)
+    if train_labels is not None:
+        for li, lc in enumerate(label_cols):
+            train_out[lc] = train_labels[:, li]
+    else:
+        for lc in label_cols:
+            train_out[lc] = df_imputed.iloc[idx_tr][lc].values
     for lc in label_cols:
-        train_out[lc] = df_imputed.iloc[idx_tr][lc].values
         test_out[lc] = df_imputed.iloc[idx_te][lc].values
     train_out.to_csv(PROC_DIR / "cirrhosis_train.csv", index=False)
     test_out.to_csv(PROC_DIR / "cirrhosis_test.csv", index=False)
@@ -408,6 +474,40 @@ def preprocess_nafld_paired() -> Dict:
     df_train[feature_cols] = scaler.fit_transform(df_train[feature_cols])
     df_val[feature_cols] = scaler.transform(df_val[feature_cols])
     df_test[feature_cols] = scaler.transform(df_test[feature_cols])
+
+    # --- SMOTE on NAFLD tabular features (training split only) ---------------
+    if _HAS_SMOTE and "staging_label" in df_train.columns:
+        try:
+            staging_train = df_train["staging_label"].values.astype(int)
+            # Check we have enough samples per class for SMOTE
+            unique_counts = np.unique(staging_train, return_counts=True)
+            min_count = min(unique_counts[1])
+            if min_count >= 2:  # SMOTE needs at least 2 samples per class
+                k = min(5, min_count - 1)
+                sm = SMOTE(k_neighbors=k, random_state=42)
+                X_resampled, y_resampled = sm.fit_resample(
+                    df_train[feature_cols].values, staging_train
+                )
+                # Build resampled DataFrame preserving image_path for original rows
+                df_resampled = pd.DataFrame(X_resampled, columns=feature_cols)
+                df_resampled["staging_label"] = y_resampled
+                df_resampled["detection_label"] = (y_resampled > 0).astype(int)
+                df_resampled["severity_label"] = y_resampled.astype(float) / 2.0
+                # For original rows, keep image_path; for synthetic, set empty
+                image_paths = list(df_train["image_path"].values) + [""] * (len(df_resampled) - len(df_train))
+                df_resampled["image_path"] = image_paths
+                df_train = df_resampled
+                report["steps"].append(
+                    f"SMOTE on NAFLD tabular: "
+                    f"{dict(zip(*unique_counts))} -> "
+                    f"{dict(zip(*np.unique(y_resampled, return_counts=True)))}"
+                )
+            else:
+                report["steps"].append(
+                    f"SMOTE skipped: min class count ({min_count}) too small"
+                )
+        except Exception as exc:
+            report["steps"].append(f"SMOTE on NAFLD failed ({exc}), using original data")
 
     # --- Select output columns -----------------------------------------------
     label_cols = ["detection_label", "staging_label", "severity_label"]
@@ -647,9 +747,13 @@ def _assert_no_patient_id_collision(nafld_ids: Set[str], cirrmri_ids: Set[str]) 
 
 def _generate_unlabeled_slices() -> None:
     """
-    Merge NAFLD processed images and CirrMRI600+ unlabeled slices into
-    a single ``data/processed/unlabeled_slices/`` directory for SimCLR
-    pre-training (Phase 2).
+    Copy CirrMRI600+ unlabeled slices into
+    ``data/processed/unlabeled_slices/`` for SimCLR pre-training (Phase 2).
+
+    IMPORTANT: Only CirrMRI600+ slices are included.  NAFLD images are
+    deliberately excluded to prevent data leakage — NAFLD patients appear
+    in the downstream fine-tuning val/test splits, so including them here
+    would contaminate the pretraining corpus.
     """
     dst_dir = PROC_DIR / "unlabeled_slices"
     dst_dir.mkdir(parents=True, exist_ok=True)
@@ -662,28 +766,9 @@ def _generate_unlabeled_slices() -> None:
             f.unlink()
 
     idx = 0
-    nafld_count = 0
     cirrmri_count = 0
 
-    # --- Source 1: NAFLD processed images ---
-    nafld_src = PROC_DIR / "nafld_images"
-    if nafld_src.exists():
-        for npy_file in sorted(nafld_src.glob("*.npy")):
-            arr = np.load(npy_file)
-            out_path = dst_dir / f"slice_{idx:04d}.npy"
-            # Ensure shape is (C, H, W) with C=1 for SimCLR augment to expand to 3
-            if arr.ndim == 3 and arr.shape[0] == 3:
-                np.save(out_path, arr[:1])
-            elif arr.ndim == 3 and arr.shape[0] == 1:
-                np.save(out_path, arr)
-            elif arr.ndim == 2:
-                np.save(out_path, arr[None, ...])
-            else:
-                np.save(out_path, arr)
-            idx += 1
-            nafld_count += 1
-
-    # --- Source 2: CirrMRI600+ unlabeled slices ---
+    # --- Sole source: CirrMRI600+ unlabeled slices ---
     cirrmri_src = PROC_DIR / "cirrmri_unlabeled_slices"
     if cirrmri_src.exists():
         for npy_file in sorted(cirrmri_src.glob("*.npy")):
@@ -699,7 +784,7 @@ def _generate_unlabeled_slices() -> None:
 
     print(
         f"[Unlabeled Slices] Generated {idx} slices in {dst_dir} "
-        f"(NAFLD: {nafld_count}, CirrMRI600+: {cirrmri_count})"
+        f"(CirrMRI600+ only: {cirrmri_count})"
     )
 
 

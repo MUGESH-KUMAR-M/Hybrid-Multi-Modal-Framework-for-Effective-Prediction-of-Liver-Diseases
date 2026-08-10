@@ -66,6 +66,32 @@ data:
   apply_smote: true
   # Pairing strategy when direct multimodal pairing is unavailable
   pairing_strategy: disease_category_stratified
+  # Augmentation strategy (architecture unchanged — only affects data inputs)
+  augmentation:
+    # Imaging augmentation (online, applied per-epoch in DataLoader)
+    imaging:
+      enabled: true
+      horizontal_flip_p: 0.5
+      rotation_limit: 15
+      rotation_p: 0.5
+      brightness_limit: 0.2
+      contrast_limit: 0.2
+      brightness_contrast_p: 0.5
+      gauss_noise_var_limit: [10, 50]
+      gauss_noise_p: 0.3
+      elastic_alpha: 30
+      elastic_sigma: 5
+      elastic_p: 0.3
+      grid_distortion_limit: 0.1
+      grid_distortion_p: 0.2
+    # Tabular augmentation
+    tabular:
+      apply_smote: true            # SMOTE for ILPD + NAFLD
+      apply_smote_tomek: true      # SMOTETomek for Cirrhosis 4-class staging
+      apply_ctgan: false           # CTGAN synthetic rows (requires ctgan package)
+      ctgan_epochs: 300
+      ctgan_sample_count: 500
+      gaussian_noise_factor: 0.01  # Online noise during training (0 = disabled)
 
 # ------------------------------------------------------------------------------
 # Model architecture
@@ -161,7 +187,7 @@ training:
   mixup_alpha: 0.0               # 0 disables mixup on imaging
   grad_clip: 1.0
   # Uncertainty flagging at inference
-  uncertainty_threshold: 0.15
+  uncertainty_threshold: 0.05
 
 # ------------------------------------------------------------------------------
 # SimCLR pre-training (Phase 2)
@@ -171,7 +197,7 @@ pretrain:
     encoder: swin_cnn_hybrid
     proj_dim: 128
     temperature: 0.5
-    epochs: 3
+    epochs: 25
     batch_size: 16
     lr: 3.0e-4
     weight_decay: 1.0e-6
@@ -193,7 +219,7 @@ explainability:
     features_to_vary: all
   uncertainty:
     mc_passes: 10
-    threshold: 0.15
+    threshold: 0.05
 
 # ------------------------------------------------------------------------------
 # Evaluation & ablation (Phase 5)

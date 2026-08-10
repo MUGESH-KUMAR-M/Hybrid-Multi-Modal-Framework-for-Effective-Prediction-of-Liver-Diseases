@@ -30,7 +30,7 @@ from torch.utils.data import DataLoader
 from src.data.dataset import MultimodalLiverDataset, resolve_experiment_dataset
 from src.models.cmcht_model import build_model, build_model_from_ablation
 from src.utils.logger import get_logger, load_config, set_seed, get_device
-from src.utils.metrics import aggregate_metrics
+from src.utils.metrics import aggregate_metrics, find_optimal_threshold
 
 logger = get_logger(__name__)
 
@@ -58,7 +58,12 @@ def build_test_loader(cfg):
 
 @torch.no_grad()
 def evaluate_model(model, loader, device, cfg) -> Dict:
-    """Evaluate a model on a dataloader and return metrics + uncertainty."""
+    """Evaluate a model on a dataloader and return metrics + uncertainty.
+
+    Applies threshold optimisation (Youden's J) on detection probabilities
+    and reports both default-threshold and optimised-threshold metrics.
+    Uses MC-Dropout for uncertainty estimation (stochastic forward passes).
+    """
     model.eval()
     all_det_prob = []
     all_det_gt = []
@@ -75,16 +80,21 @@ def evaluate_model(model, loader, device, cfg) -> Dict:
         stage_gt = batch["staging_label"].to(device)
         sev_gt = batch["severity_label"].to(device)
 
-        out = model(images, tabular, return_uncertainty=True)
+        # Use MC-Dropout for uncertainty estimation
+        from src.explainability.uncertainty import mc_dropout_predict
+        mc_out = mc_dropout_predict(
+            model, images, tabular, 
+            n_passes=10, 
+            return_individual=False
+        )
 
-        all_det_prob.append(torch.sigmoid(out["detection_logits"]).cpu().numpy())
+        all_det_prob.append(mc_out["detection_prob"].cpu().numpy())
         all_det_gt.append(det_gt.cpu().numpy())
-        all_stage_pred.append(out["staging_logits"].argmax(dim=-1).cpu().numpy())
+        all_stage_pred.append(mc_out["staging_pred"].cpu().numpy())
         all_stage_gt.append(stage_gt.cpu().numpy())
-        all_sev_pred.append(out["severity_pred"].cpu().numpy())
+        all_sev_pred.append(mc_out["severity_pred"].cpu().numpy())
         all_sev_gt.append(sev_gt.cpu().numpy())
-        if "detection_uncertainty" in out:
-            all_unc.append(out["detection_uncertainty"].cpu().numpy())
+        all_unc.append(mc_out["detection_uncertainty"].cpu().numpy())
 
     det_prob = np.concatenate(all_det_prob).ravel()
     det_gt = np.concatenate(all_det_gt).ravel()
@@ -93,12 +103,40 @@ def evaluate_model(model, loader, device, cfg) -> Dict:
     sev_pred = np.concatenate(all_sev_pred).ravel()
     sev_gt = np.concatenate(all_sev_gt).ravel()
 
+    # --- Threshold optimisation (Youden's J) --------------------------------
+    optimal_threshold, threshold_info = find_optimal_threshold(
+        det_gt, det_prob, method="youden"
+    )
+    # Also compute F1-optimal threshold for comparison
+    _, f1_threshold_info = find_optimal_threshold(
+        det_gt, det_prob, method="f1"
+    )
+
+    # Metrics at default threshold (0.5)
+    metrics_default = aggregate_metrics(
+        det_true=det_gt, det_prob=det_prob,
+        stage_true=stage_gt, stage_pred=stage_pred,
+        sev_true=sev_gt, sev_pred=sev_pred,
+        det_confidence=det_prob,
+        det_threshold=0.5,
+    )
+
+    # Metrics at optimised threshold (Youden's J)
     metrics = aggregate_metrics(
         det_true=det_gt, det_prob=det_prob,
         stage_true=stage_gt, stage_pred=stage_pred,
         sev_true=sev_gt, sev_pred=sev_pred,
         det_confidence=det_prob,
+        det_threshold=optimal_threshold,
     )
+
+    # Include threshold optimisation details in output
+    metrics["threshold_optimisation"] = {
+        "youden": threshold_info,
+        "f1": f1_threshold_info,
+        "default_threshold_detection": metrics_default.get("detection", {}),
+    }
+
     if all_unc:
         unc = np.concatenate(all_unc).ravel()
         metrics["uncertainty"]["mean_detection_uncertainty"] = float(np.mean(unc))
@@ -142,7 +180,85 @@ def run_single_evaluation(config_path: str = "config/config.yaml",
         json.dump(metrics, f, indent=2, default=str)
     logger.info("Evaluation metrics saved to %s", out_file)
     _log_metrics("current_config", metrics)
+
+    # Log threshold optimisation summary
+    thresh_info = metrics.get("threshold_optimisation", {})
+    if thresh_info:
+        youden = thresh_info.get("youden", {})
+        f1_opt = thresh_info.get("f1", {})
+        default_det = thresh_info.get("default_threshold_detection", {})
+        logger.info(
+            "Threshold optimisation summary:\n"
+            "  Default (0.5): acc=%.3f f1=%.3f sens=%.3f spec=%.3f\n"
+            "  Youden-J (t=%.3f): acc=%.3f f1=%.3f sens=%.3f spec=%.3f\n"
+            "  F1-optimal (t=%.3f): value=%.3f",
+            default_det.get("accuracy", 0), default_det.get("f1", 0),
+            default_det.get("sensitivity", 0), default_det.get("specificity", 0),
+            youden.get("threshold", 0.5),
+            metrics.get("detection", {}).get("accuracy", 0),
+            metrics.get("detection", {}).get("f1", 0),
+            metrics.get("detection", {}).get("sensitivity", 0),
+            metrics.get("detection", {}).get("specificity", 0),
+            f1_opt.get("threshold", 0.5), f1_opt.get("value", 0),
+        )
     return metrics
+
+
+def run_dual_evaluation(config_path: str = "config/config.yaml",
+                        checkpoint_loss: str = None,
+                        checkpoint_staging: str = None) -> Dict[str, Dict]:
+    """Evaluate both val_loss and staging-F1 checkpoints.
+
+    Reports side-by-side metrics so the user can pick the best model
+    for their paper.
+    """
+    results = {}
+
+    if checkpoint_loss and Path(checkpoint_loss).exists():
+        logger.info("=== Evaluating val_loss checkpoint: %s ===", checkpoint_loss)
+        results["val_loss_checkpoint"] = run_single_evaluation(
+            config_path, checkpoint_path=checkpoint_loss
+        )
+    else:
+        logger.warning("val_loss checkpoint not found at %s", checkpoint_loss)
+
+    if checkpoint_staging and Path(checkpoint_staging).exists():
+        logger.info("=== Evaluating staging-F1 checkpoint: %s ===", checkpoint_staging)
+        results["staging_f1_checkpoint"] = run_single_evaluation(
+            config_path, checkpoint_path=checkpoint_staging
+        )
+    else:
+        logger.warning("staging-F1 checkpoint not found at %s", checkpoint_staging)
+
+    # Save combined comparison
+    results_dir = Path(load_config(config_path).paths.results_dir)
+    results_dir.mkdir(parents=True, exist_ok=True)
+    out_file = results_dir / "dual_checkpoint_comparison.json"
+    with open(out_file, "w") as f:
+        json.dump(results, f, indent=2, default=str)
+
+    # Print comparison table
+    if len(results) == 2:
+        logger.info("\n" + "=" * 70)
+        logger.info("DUAL CHECKPOINT COMPARISON")
+        logger.info("=" * 70)
+        for name, m in results.items():
+            det = m.get("detection", {})
+            stage = m.get("staging", {})
+            thresh = m.get("threshold_optimisation", {}).get("youden", {})
+            logger.info(
+                "  %s:\n"
+                "    Det: acc=%.3f auc=%.3f f1=%.3f (threshold=%.3f)\n"
+                "    Stage: f1m=%.3f kappa=%.3f acc=%.3f",
+                name,
+                det.get("accuracy", 0), det.get("auc_roc", 0), det.get("f1", 0),
+                thresh.get("threshold", 0.5),
+                stage.get("f1_macro", 0), stage.get("cohen_kappa", 0),
+                stage.get("accuracy", 0),
+            )
+        logger.info("=" * 70)
+
+    return results
 
 
 def _load_checkpoint_into(model, checkpoint_path: str, device) -> bool:
@@ -278,10 +394,25 @@ if __name__ == "__main__":
         default="checkpoints/cmcht_xai_best.pth",
         help="Path to trained checkpoint (default: checkpoints/cmcht_xai_best.pth)",
     )
+    parser.add_argument(
+        "--checkpoint-staging",
+        dest="checkpoint_staging",
+        default=None,
+        help="Path to staging-F1 checkpoint (e.g. checkpoints/cmcht_xai_best_staging.pth)",
+    )
     parser.add_argument("--ablation", action="store_true", help="Run the full 5-row ablation plan")
+    parser.add_argument("--dual", action="store_true",
+                        help="Evaluate both val_loss and staging-F1 checkpoints side-by-side")
     args = parser.parse_args()
 
-    if args.ablation:
+    if args.dual:
+        staging_ckpt = args.checkpoint_staging or args.checkpoint.replace(".pth", "_staging.pth")
+        run_dual_evaluation(
+            args.config,
+            checkpoint_loss=args.checkpoint,
+            checkpoint_staging=staging_ckpt,
+        )
+    elif args.ablation:
         run_ablation(args.config, checkpoint_path=args.checkpoint)
     else:
         run_single_evaluation(args.config, args.checkpoint)

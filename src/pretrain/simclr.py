@@ -156,23 +156,29 @@ def train_simclr(
 
         scheduler.step()
         avg_loss = total_loss / max(n_batches, 1)
-        if (epoch + 1) % 10 == 0 or epoch == 0:
-            logger.info("SimCLR epoch %d/%d | NT-Xent loss: %.4f", epoch + 1, epochs, avg_loss)
+        logger.info("SimCLR epoch %d/%d | NT-Xent loss: %.4f", epoch + 1, epochs, avg_loss)
 
-    # Save encoder weights
-    ckpt_dir = Path(cfg.paths.checkpoints_dir)
-    ckpt_dir.mkdir(parents=True, exist_ok=True)
-    ckpt_path = ckpt_dir / "simclr_encoder.pth"
-    torch.save({
-        "encoder_state_dict": model.encoder.state_dict(),
-        "config": {
-            "embed_dim": encoder.embed_dim,
-            "image_size": image_size,
-            "epochs": epochs,
-        },
-    }, ckpt_path)
-    logger.info("SimCLR encoder saved to %s", ckpt_path)
-    return str(ckpt_path)
+        # Save per-epoch encoder weights
+        ckpt_dir = Path(cfg.paths.checkpoints_dir)
+        ckpt_dir.mkdir(parents=True, exist_ok=True)
+        epoch_ckpt_path = ckpt_dir / f"simclr_encoder_epoch{epoch+1}.pth"
+        final_ckpt_path = ckpt_dir / "simclr_encoder.pth"
+        
+        state = {
+            "encoder_state_dict": model.encoder.state_dict(),
+            "config": {
+                "embed_dim": encoder.embed_dim,
+                "image_size": image_size,
+                "epochs": epochs,
+                "completed_epoch": epoch + 1,
+            },
+        }
+        torch.save(state, epoch_ckpt_path)
+        # Always maintain a 'latest' copy at the expected path so downstream tasks find it
+        torch.save(state, final_ckpt_path)
+        logger.info("SimCLR encoder checkpoint saved to %s", epoch_ckpt_path)
+
+    return str(final_ckpt_path)
 
 
 if __name__ == "__main__":

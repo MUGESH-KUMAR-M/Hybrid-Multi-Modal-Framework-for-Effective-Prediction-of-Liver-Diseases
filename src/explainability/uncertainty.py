@@ -92,7 +92,7 @@ def mc_dropout_predict(
 
 def flag_uncertain_cases(
     uncertainty: torch.Tensor,
-    threshold: float = 0.15,
+    threshold: float = 0.05,
 ) -> torch.Tensor:
     """Return a boolean mask of samples above the uncertainty threshold."""
     return (uncertainty.squeeze(-1) > threshold).float().unsqueeze(-1)

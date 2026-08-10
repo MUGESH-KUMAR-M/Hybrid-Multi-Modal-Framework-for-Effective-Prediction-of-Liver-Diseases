@@ -159,11 +159,15 @@ def run_pipeline(
     # ====================================================================
     _phase_banner(3, "HYBRID MODEL TRAINING")
     t0 = time.time()
+    best_ckpt = str(Path("checkpoints") / "cmcht_xai_best.pth")
+    best_staging_ckpt = str(Path("checkpoints") / "cmcht_xai_best_staging.pth")
     try:
         from src.train import train
-        ckpt = train(config_path, epochs=epochs)
+        ckpt_loss, ckpt_staging = train(config_path, epochs=epochs)
+        best_ckpt = ckpt_loss
+        best_staging_ckpt = ckpt_staging
         results.append(_phase_result(3, "Hybrid Model Training", time.time() - t0, True,
-                                     f"Best checkpoint: {ckpt}"))
+                                     f"val_loss ckpt: {ckpt_loss} | staging-F1 ckpt: {ckpt_staging}"))
     except Exception as exc:
         traceback.print_exc()
         results.append(_phase_result(3, "Hybrid Model Training", time.time() - t0, False, str(exc)))
@@ -172,7 +176,8 @@ def run_pipeline(
     # ====================================================================
     # PHASE 4: Explainability
     # ====================================================================
-    best_ckpt = str(Path("checkpoints") / "cmcht_xai_best.pth")
+    # Use staging-F1 checkpoint as primary (best for paper reporting)
+    primary_ckpt = best_staging_ckpt if Path(best_staging_ckpt).exists() else best_ckpt
     if skip_xai:
         print("\n  ⏭ Phase 4 (Explainability) SKIPPED by user request.")
         results.append({"phase": 4, "title": "Explainability", "status": "SKIPPED",
@@ -182,24 +187,39 @@ def run_pipeline(
         t0 = time.time()
         try:
             from src.explainability.run_explain import run_explainability
-            run_explainability(config_path, checkpoint_path=best_ckpt, n_samples=10)
+            run_explainability(config_path, checkpoint_path=primary_ckpt, n_samples=10)
             results.append(_phase_result(4, "Explainability", time.time() - t0, True,
-                                         "SHAP + Grad-CAM + Counterfactuals + MC-Dropout"))
+                                         f"SHAP + Grad-CAM + Counterfactuals + MC-Dropout (ckpt: {Path(primary_ckpt).name})"))
         except Exception as exc:
             traceback.print_exc()
             results.append(_phase_result(4, "Explainability", time.time() - t0, False, str(exc)))
 
     # ====================================================================
-    # PHASE 5: Evaluation + Ablation
+    # PHASE 5: Evaluation + Ablation (dual checkpoint)
     # ====================================================================
     _phase_banner(5, "EVALUATION & ABLATION")
     t0 = time.time()
     try:
-        from src.evaluate import run_single_evaluation, run_ablation
-        metrics = run_single_evaluation(config_path, checkpoint_path=best_ckpt)
-        det_acc = metrics.get("detection", {}).get("accuracy", 0)
-        stage_f1 = metrics.get("staging", {}).get("f1_macro", 0)
-        detail = f"Det Acc={det_acc:.3f} | Stage F1={stage_f1:.3f}"
+        from src.evaluate import run_single_evaluation, run_dual_evaluation, run_ablation
+
+        # Dual checkpoint evaluation (primary result)
+        if Path(best_staging_ckpt).exists() and Path(best_ckpt).exists():
+            dual_metrics = run_dual_evaluation(
+                config_path,
+                checkpoint_loss=best_ckpt,
+                checkpoint_staging=best_staging_ckpt,
+            )
+            staging_m = dual_metrics.get("staging_f1_checkpoint", {})
+            det_acc = staging_m.get("detection", {}).get("accuracy", 0)
+            stage_f1 = staging_m.get("staging", {}).get("f1_macro", 0)
+            stage_kappa = staging_m.get("staging", {}).get("cohen_kappa", 0)
+            detail = (f"Staging-F1 ckpt: Det Acc={det_acc:.3f} | "
+                      f"Stage F1={stage_f1:.3f} | Kappa={stage_kappa:.3f}")
+        else:
+            metrics = run_single_evaluation(config_path, checkpoint_path=primary_ckpt)
+            det_acc = metrics.get("detection", {}).get("accuracy", 0)
+            stage_f1 = metrics.get("staging", {}).get("f1_macro", 0)
+            detail = f"Det Acc={det_acc:.3f} | Stage F1={stage_f1:.3f}"
 
         if not skip_ablation:
             ablation = run_ablation(config_path)
@@ -247,8 +267,10 @@ def _save_report(results: list, total_elapsed: float) -> None:
     outputs = [
         ("data/processed/", "Preprocessed datasets"),
         ("checkpoints/simclr_encoder.pth", "SimCLR encoder weights"),
-        ("checkpoints/cmcht_xai_best.pth", "Best trained model"),
+        ("checkpoints/cmcht_xai_best.pth", "Best trained model (val_loss)"),
+        ("checkpoints/cmcht_xai_best_staging.pth", "Best trained model (staging F1)"),
         ("results/evaluation_metrics.json", "Evaluation metrics"),
+        ("results/dual_checkpoint_comparison.json", "Dual checkpoint comparison"),
         ("results/ablation_results.json", "Ablation study results"),
         ("results/ablation_table.md", "Ablation comparison table"),
         ("results/explainability/", "XAI outputs (SHAP, Grad-CAM, CFs)"),

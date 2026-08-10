@@ -122,14 +122,31 @@ def run_explainability(
 
     # ---- 2. Grad-CAM (imaging) -------------------------------------------
     logger.info("Computing Grad-CAM for imaging pathway...")
-    for i in range(min(3, images.size(0))):
+    
+    # Get predictions for all test samples
+    with torch.no_grad():
+        out = model(images, tabular, return_uncertainty=False)
+        preds = out["staging_logits"].argmax(dim=-1).cpu().numpy()
+
+    selected_indices = []
+    class_names = {0: "healthy", 1: "mild", 2: "severe"}
+    
+    for cls in [0, 1, 2]:
+        cls_indices = [i for i, p in enumerate(preds) if p == cls]
+        if len(cls_indices) < 2:
+            logger.warning("Only %d samples found for class %d in test fold", len(cls_indices), cls)
+        
+        for count, idx in enumerate(cls_indices[:2]):
+            selected_indices.append((idx, class_names[cls], count))
+
+    for idx, cls_name, count in selected_indices:
         try:
             generate_gradcam_for_sample(
-                model, images[i:i+1], tabular[i:i+1], task="detection",
-                save_path=str(xai_dir / f"gradcam_sample_{i}.png"),
+                model, images[idx:idx+1], tabular[idx:idx+1], task="detection",
+                save_path=str(xai_dir / f"gradcam_{cls_name}_{count}.png"),
             )
         except Exception as exc:
-            logger.warning("Grad-CAM for sample %d failed: %s", i, exc)
+            logger.warning("Grad-CAM for sample %d failed: %s", idx, exc)
 
     # ---- 3. Counterfactuals (DiCE / gradient) ----------------------------
     logger.info("Generating counterfactual explanations...")

@@ -6,10 +6,11 @@ Covers:
     - Staging (multi-class): macro-F1, Cohen's Kappa, accuracy
     - Severity (regression): MAE, RMSE
     - Uncertainty: Expected Calibration Error (ECE)
+    - Threshold optimisation: Youden's J, F1-optimal operating point
 """
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 
@@ -159,19 +160,113 @@ def expected_calibration_error(
 
 
 # ------------------------------------------------------------------------------
-# Aggregators
+# Threshold optimisation
 # ------------------------------------------------------------------------------
-def detection_metrics(y_true: np.ndarray, y_prob: np.ndarray) -> Dict[str, float]:
-    """Compute the full detection metric set from probabilities."""
+def find_optimal_threshold(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    method: str = "youden",
+) -> Tuple[float, Dict[str, float]]:
+    """Find the operating point that maximises Youden's J or F1.
+
+    Args:
+        y_true:  Ground-truth binary labels.
+        y_prob:  Predicted probabilities.
+        method:  ``'youden'`` (tpr − fpr) or ``'f1'``.
+
+    Returns:
+        (optimal_threshold, info_dict) where *info_dict* contains
+        ``method``, ``threshold``, and the metric value at that point.
+    """
     y_true = np.asarray(y_true).ravel()
     y_prob = np.asarray(y_prob, dtype=float).ravel()
-    y_pred = (y_prob >= 0.5).astype(int)
+
+    if len(np.unique(y_true)) < 2:
+        return 0.5, {"method": method, "threshold": 0.5, "value": float("nan")}
+
+    try:
+        from sklearn.metrics import roc_curve as sklearn_roc_curve
+        fpr, tpr, thresholds = sklearn_roc_curve(y_true, y_prob)
+    except ImportError:
+        # Fallback: manual ROC computation
+        fpr, tpr, thresholds = _manual_roc_curve(y_true, y_prob)
+
+    if method == "youden":
+        j_scores = tpr - fpr
+        optimal_idx = int(np.argmax(j_scores))
+        value = float(j_scores[optimal_idx])
+    elif method == "f1":
+        # Compute F1 at each threshold
+        f1_scores = []
+        for t in thresholds:
+            y_pred_t = (y_prob >= t).astype(int)
+            f1_scores.append(f1_score(y_true, y_pred_t))
+        f1_scores = np.array(f1_scores)
+        optimal_idx = int(np.argmax(f1_scores))
+        value = float(f1_scores[optimal_idx])
+    else:
+        raise ValueError(f"Unknown method: {method!r}. Use 'youden' or 'f1'.")
+
+    optimal_threshold = float(thresholds[optimal_idx])
+    return optimal_threshold, {
+        "method": method,
+        "threshold": optimal_threshold,
+        "value": value,
+    }
+
+
+def _manual_roc_curve(
+    y_true: np.ndarray, y_prob: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Lightweight ROC curve when sklearn is unavailable."""
+    desc_idx = np.argsort(-y_prob)
+    y_sorted = y_true[desc_idx]
+    scores_sorted = y_prob[desc_idx]
+
+    P = float(np.sum(y_true == 1))
+    N = float(np.sum(y_true == 0))
+
+    thresholds = [scores_sorted[0] + 1.0]  # above max → all negative
+    fpr_pts = [0.0]
+    tpr_pts = [0.0]
+    tp, fp = 0.0, 0.0
+
+    for i in range(len(y_sorted)):
+        if y_sorted[i] == 1:
+            tp += 1
+        else:
+            fp += 1
+        thresholds.append(scores_sorted[i])
+        tpr_pts.append(tp / P if P > 0 else 0.0)
+        fpr_pts.append(fp / N if N > 0 else 0.0)
+
+    return np.array(fpr_pts), np.array(tpr_pts), np.array(thresholds)
+
+
+# ------------------------------------------------------------------------------
+# Aggregators
+# ------------------------------------------------------------------------------
+def detection_metrics(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    threshold: float = 0.5,
+) -> Dict[str, float]:
+    """Compute the full detection metric set from probabilities.
+
+    Args:
+        threshold: Decision boundary (default 0.5). Use output from
+                   ``find_optimal_threshold`` for optimised operation.
+    """
+    y_true = np.asarray(y_true).ravel()
+    y_prob = np.asarray(y_prob, dtype=float).ravel()
+    y_pred = (y_prob >= threshold).astype(int)
     return {
         "accuracy": accuracy(y_true, y_pred),
         "auc_roc": auc_roc(y_true, y_prob),
         "sensitivity": sensitivity(y_true, y_pred),
         "specificity": specificity(y_true, y_pred),
         "f1": f1_score(y_true, y_pred),
+        "threshold": threshold,
     }
 
 
@@ -195,11 +290,17 @@ def aggregate_metrics(
     stage_true=None, stage_pred=None,
     sev_true=None, sev_pred=None,
     det_confidence=None,
+    det_threshold: float = 0.5,
 ) -> Dict[str, Dict[str, float]]:
-    """Compute metrics for all three tasks at once."""
+    """Compute metrics for all three tasks at once.
+
+    Args:
+        det_threshold: Decision boundary for detection. Pass the output of
+                       ``find_optimal_threshold`` to use the optimised point.
+    """
     out: Dict[str, Dict[str, float]] = {}
     if det_true is not None and det_prob is not None:
-        out["detection"] = detection_metrics(det_true, det_prob)
+        out["detection"] = detection_metrics(det_true, det_prob, threshold=det_threshold)
         if det_confidence is not None:
             out["uncertainty"] = {
                 "ece": expected_calibration_error(det_true, det_confidence)

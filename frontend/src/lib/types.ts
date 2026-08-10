@@ -24,8 +24,9 @@ export interface AnalyzeResponse {
     detection_label: string;
     staging: string;
     staging_index: number;
-    severity_score: number;
-    severity_name: string;
+    severity_meld: number;
+    severity_score?: number;
+    severity_name?: string;
   };
   uncertainty: {
     detection_variance: number;

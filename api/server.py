@@ -220,6 +220,8 @@ def analyze_patient(patient_id: int):
             "detection_label": "Diseased" if det_prob >= 0.5 else "Healthy",
             "staging": stage_names[stage_pred],
             "staging_index": stage_pred,
+            "severity_score": sev_pred,
+            "severity_name": "MELD",
             "severity_meld": sev_pred,
         },
         uncertainty={
