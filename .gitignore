@@ -1,6 +1,6 @@
-# Data
-data/raw/
-data/processed/
+# Data - All datasets are tracked (binary .npy files via Git LFS)
+# data/raw/
+# data/processed/
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 
