@@ -1,0 +1,118 @@
+{
+  "preprocess_ilpd": {
+    "dataset": "ILPD",
+    "raw_shape": [
+      583,
+      11
+    ],
+    "steps": [
+      "Renamed columns: {'TB': 'Total_Bilirubin', 'DB': 'Direct_Bilirubin', 'Alkphos': 'Alkaline_Phosphatase', 'Sgpt': 'Alamine_Aminotransferase', 'Sgot': 'Aspartate_Aminotransferase', 'TP': 'Total_Proteins', 'ALB': 'Albumin', 'A/G Ratio': 'Albumin_and_Globulin_Ratio'}",
+      "Gender label-encoded (Male=1, Female=0)",
+      "Median-imputed 4 missing A/G ratio values (median=0.930)",
+      "log1p transform applied to ['Total_Bilirubin', 'Direct_Bilirubin', 'Alkaline_Phosphatase', 'Alamine_Aminotransferase', 'Aspartate_Aminotransferase']",
+      "Target remapped: 1=disease, 0=healthy",
+      "Train/test split (stratified): train=(466, 10), test=(117, 10)",
+      "SMOTE applied to training set: {np.int64(0): np.int64(133), np.int64(1): np.int64(333)} -> {np.int64(0): np.int64(333), np.int64(1): np.int64(333)}"
+    ],
+    "processed_shape": {
+      "train": [
+        666,
+        10
+      ],
+      "test": [
+        117,
+        10
+      ]
+    },
+    "files": [
+      "ilpd_train.csv",
+      "ilpd_test.csv"
+    ]
+  },
+  "preprocess_cirrhosis": {
+    "dataset": "Cirrhosis",
+    "raw_shape": [
+      418,
+      20
+    ],
+    "steps": [
+      "Label-encoded 7 categorical columns: ['Status', 'Drug', 'Sex', 'Ascites', 'Hepatomegaly', 'Spiders', 'Edema']",
+      "MICE imputation: 609 missing cells filled (~7.7% of matrix)",
+      "Multi-task labels created: staging_label (0-3), severity_label (Status binarised), detection_label=1",
+      "Train/test split (stratified on stage): train=(334, 16), test=(84, 16)",
+      "SMOTETomek applied to training set: {np.int64(0): np.int64(17), np.int64(1): np.int64(75), np.int64(2): np.int64(126), np.int64(3): np.int64(116)} -> {np.int64(0): np.int64(126), np.int64(1): np.int64(115), np.int64(2): np.int64(107), np.int64(3): np.int64(116)}"
+    ],
+    "processed_shape": {
+      "train": [
+        464,
+        16
+      ],
+      "test": [
+        84,
+        16
+      ]
+    },
+    "files": [
+      "cirrhosis_train.csv",
+      "cirrhosis_test.csv"
+    ]
+  },
+  "preprocess_nafld_paired": {
+    "dataset": "NAFLD_Paired",
+    "steps": [
+      "Paired 86/87 patients with processed images",
+      "Multi-task labels: detection (binary), staging (0-2), severity (0-1)",
+      "Median-imputed 5 missing tabular values",
+      "Train/val/test split: train=60, val=13, test=13",
+      "SMOTE on NAFLD tabular: {np.int64(0): np.int64(8), np.int64(1): np.int64(33), np.int64(2): np.int64(19)} -> {np.int64(0): np.int64(33), np.int64(1): np.int64(33), np.int64(2): np.int64(33)}"
+    ],
+    "raw_shape": [
+      87,
+      13
+    ],
+    "processed_shape": {
+      "train": [
+        99,
+        15
+      ],
+      "val": [
+        13,
+        15
+      ],
+      "test": [
+        13,
+        15
+      ]
+    },
+    "files": [
+      "nafld_paired_train.csv",
+      "nafld_paired_val.csv",
+      "nafld_paired_test.csv"
+    ],
+    "feature_columns": [
+      "Age",
+      "Gender(Female=1,Male=2)",
+      "BMI",
+      "Waist_cm",
+      "ALT",
+      "AST",
+      "Glucose",
+      "Cholesterol",
+      "LDL",
+      "HDL",
+      "Triglycerides"
+    ]
+  },
+  "preprocess_cirrmri_unlabeled": {
+    "dataset": "CirrMRI600+_Unlabeled",
+    "steps": [
+      "Processed 954 cirrhosis T2_2D slices from 318 patients",
+      "Processed 165 healthy T2 NIfTI slices from 55 subjects",
+      "Manifest saved to E:\\Hybrid-Multi-Modal-Framework-for-Effective-Prediction-of-Liver-Diseases\\data\\processed\\cirrmri_unlabeled_manifest.json"
+    ],
+    "total_slices": 1119,
+    "files": [
+      "E:\\Hybrid-Multi-Modal-Framework-for-Effective-Prediction-of-Liver-Diseases\\data\\processed\\cirrmri_unlabeled_manifest.json"
+    ]
+  }
+}
