@@ -1,4 +1,4 @@
-<![CDATA[# CMCHT-XAI: Cross-Modal Contrastive Hybrid Transformer with Counterfactual Explainable AI
+# CMCHT-XAI: Cross-Modal Contrastive Hybrid Transformer with Counterfactual Explainable AI
 
 ## A Hybrid Multi-Modal Framework for Effective Prediction of Liver Diseases
 
