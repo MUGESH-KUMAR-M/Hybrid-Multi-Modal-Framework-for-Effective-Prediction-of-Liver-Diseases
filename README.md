@@ -80,7 +80,7 @@ The framework mirrors the clinical diagnostic workflow:
 </p>
 
 <p align="center">
-  <em>Figure 2: Clinical Diagnostic Workflow — Seamless integration of laboratory blood markers and liver imaging into the 3-stage multi-task diagnostic cascade and decision-support explainability.</em>
+  <em>Figure 1: Clinical Diagnostic Workflow — Seamless integration of laboratory blood markers and liver imaging into the 3-stage multi-task diagnostic cascade and decision-support explainability.</em>
 </p>
 
 <details>
@@ -125,7 +125,7 @@ The defensible novelty claim is the **specific combination applied to this speci
 </p>
 
 <p align="center">
-  <em>Figure 1: Complete end-to-end architecture of CMCHT-XAI showing Multimodal Input, Dual Encoders (Swin-CNN & FT-Transformer), CSG-Fusion (Contribution 1), CUSP-Cascade (Contribution 2), CGCT Training Engine (Contribution 3), and Explainable AI (XAI) Layer.</em>
+  <em>Figure 2: Complete end-to-end architecture of CMCHT-XAI showing Multimodal Input, Dual Encoders (Swin-CNN & FT-Transformer), CSG-Fusion (Contribution 1), CUSP-Cascade (Contribution 2), CGCT Training Engine (Contribution 3), and Explainable AI (XAI) Layer.</em>
 </p>
 
 <details>
@@ -556,6 +556,14 @@ Most liver disease AI systems use **ImageNet pre-trained** weights, which were l
 
 ### 6.2 SimCLR Pipeline
 
+<p align="center">
+  <img src="Docs/images/simclr_pretraining.png" alt="SimCLR Contrastive Pre-training Architecture" width="100%" style="border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);" />
+</p>
+
+<p align="center">
+  <em>Figure 4: SimCLR Self-Supervised Contrastive Learning Architecture — Stochastic augmentations, shared Swin-CNN encoder, and projection head optimized with NT-Xent loss on unlabeled liver MRI slices.</em>
+</p>
+
 ```
 For each unlabeled liver slice:
     
@@ -645,7 +653,7 @@ shap_values = explainer.shap_values(test_samples)
 </p>
 
 <p align="center">
-  <em>Figure 4: Global SHAP feature attribution ranking clinical biomarkers (Bilirubin, Albumin, AST, Platelets, etc.) driving prediction decisions.</em>
+  <em>Figure 5: Global SHAP feature attribution ranking clinical biomarkers (Bilirubin, Albumin, AST, Platelets, etc.) driving prediction decisions.</em>
 </p>
 
 ### 7.2 Grad-CAM++: Visual Localization for Imaging Pathway
@@ -659,7 +667,7 @@ shap_values = explainer.shap_values(test_samples)
 </p>
 
 <p align="center">
-  <em>Figure 5: Grad-CAM++ visual localization heatmap overlaying hepatic lesion and cirrhotic parenchymal regions on liver scan slices.</em>
+  <em>Figure 6: Grad-CAM++ visual localization heatmap overlaying hepatic lesion and cirrhotic parenchymal regions on liver scan slices.</em>
 </p>
 
 **Algorithm (Grad-CAM++ variant):**
@@ -692,7 +700,7 @@ shap_values = explainer.shap_values(test_samples)
 </p>
 
 <p align="center">
-  <em>Figure 6: Counterfactual biomarker trajectory showing actionable clinical feature modifications required to transition from high-risk to low-risk status.</em>
+  <em>Figure 7: Counterfactual biomarker trajectory showing actionable clinical feature modifications required to transition from high-risk to low-risk status.</em>
 </p>
 
 **Example output:**
@@ -727,6 +735,14 @@ For N = 10 stochastic forward passes (dropout active at inference):
 ---
 
 ## 8. Datasets
+
+<p align="center">
+  <img src="Docs/images/multimodal_datasets.png" alt="Multimodal Liver Disease Datasets and Modality Spectrum" width="100%" style="border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);" />
+</p>
+
+<p align="center">
+  <em>Figure 8: Multimodal Liver Disease Dataset Spectrum — CirrMRI600+ (3D MRI volumes), NAFLD Ultrasound (B-mode images across normal/benign/malignant), Cirrhosis clinical cohort (418 patients), and ILPD Indian Liver Patient dataset (583 records).</em>
+</p>
 
 ### 8.1 Raw Datasets
 
@@ -855,7 +871,7 @@ for epoch in range(epochs):
 </p>
 
 <p align="center">
-  <em>Figure 7: Multi-task convergence curves illustrating loss descent across Detection (BCE Loss), Staging (Focal Loss), Severity (Smooth L1 Loss), and CSG consistency constraint.</em>
+  <em>Figure 9: Multi-task convergence curves illustrating loss descent across Detection (BCE Loss), Staging (Focal Loss), Severity (Smooth L1 Loss), and CSG consistency constraint.</em>
 </p>
 
 ---
@@ -1119,6 +1135,14 @@ cd frontend && npm install && npm run dev
 ---
 
 ## 17. API & Clinical Dashboard
+
+<p align="center">
+  <img src="Docs/images/clinical_dashboard_ui.png" alt="CMCHT-XAI Interactive Clinical Dashboard UI" width="100%" style="border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);" />
+</p>
+
+<p align="center">
+  <em>Figure 10: Next.js Clinical Diagnostic Dashboard — Real-time interactive 3D anatomical liver visualization, patient vital signs, multi-task cascade predictions, and XAI explainability drawer.</em>
+</p>
 
 ### 17.1 FastAPI Backend
 
