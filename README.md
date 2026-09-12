@@ -64,12 +64,12 @@ Liver disease is a leading cause of global mortality, with over 2 million deaths
 
 ### 2.1 The Gap in Existing Systems
 
-| Limitation | Description |
-|-----------|-------------|
-| **Unimodal approaches** | Most liver disease AI systems process either tabular (blood tests) or imaging (CT/MRI) data alone, missing critical cross-modal correlations |
-| **Single-task prediction** | Existing systems typically solve only one task (detection OR staging), whereas clinicians need all three simultaneously |
-| **Black-box predictions** | Deep learning models provide no explanation for their decisions, making clinical adoption difficult |
-| **No uncertainty quantification** | Models output predictions without confidence estimates, dangerous in high-stakes medical settings |
+| Clinical / Technical Limitation | Current State | CMCHT-XAI Solution | Clinical Impact |
+|:---|:---|:---|:---:|
+| ⚠️ **Unimodal Approaches** | Tabular (blood tests) or imaging (CT/MRI) processed in isolation | **CSG-Fusion**: Counterfactual-sensitivity-gated cross-modal attention | Fuses complementary biomarkers with tissue morphology |
+| ⚠️ **Single-Task Prediction** | Disconnected models solve only detection OR staging separately | **CUSP-Cascade**: Clinically-ordered multi-task cascade | Unified pipeline for Detection, Staging, and Severity |
+| ⚠️ **Black-Box Architecture** | Neural networks offer no actionable justification for predictions | **Quad-XAI Layer**: SHAP + Grad-CAM++ + DiCE Counterfactuals | Interpretable decisions with actionable patient advice |
+| ⚠️ **No Uncertainty Estimation** | Overconfident incorrect predictions in ambiguous edge cases | **MC-Dropout Bayesian Uncertainty**: Epistemic variance tracking | Flags ambiguous scans for mandatory human clinician review |
 
 ### 2.2 Clinical Workflow Integration
 
@@ -96,23 +96,23 @@ Patient Presents → Blood Tests + Imaging → Detection → Staging → Severit
 
 </details>
 
-### 2.3 Target Liver Diseases
+### 2.3 Target Liver Diseases & Multimodal Triad
 
-| Disease | Prevalence | Key Biomarkers | Imaging Modality |
-|---------|-----------|----------------|------------------|
-| **NAFLD** (Non-Alcoholic Fatty Liver) | 25% global population | ALT, AST, BMI, Triglycerides | Ultrasound |
-| **Cirrhosis** | 1-2% globally | Bilirubin, Albumin, Prothrombin | CT/MRI |
-| **Hepatocellular Carcinoma** | Rising incidence | AFP, liver enzymes | MRI (T1/T2) |
+| Target Pathology | Global Prevalence | Key Biomarkers & Laboratory Indices | Diagnostic Imaging Modality | Target Clinical Stage |
+|:---|:---:|:---|:---:|:---:|
+| 🩺 **NAFLD / NASH** | ~25% global population | ALT, AST, BMI, Triglycerides, Fasting Glucose | B-Mode Ultrasound | Steatosis Grade (Normal / Mild / Severe) |
+| 🩺 **Liver Cirrhosis** | 1–2% globally (2M deaths/yr) | Total Bilirubin, Albumin, Prothrombin Time, Platelets | Tri-Phase CT / MRI (T1/T2) | Child-Pugh Score / Histological Stages I–IV |
+| 🩺 **Hepatocellular Carcinoma (HCC)** | Leading cause of cancer death | Alpha-Fetoprotein (AFP), ALP, GGT, Platelets | Multiparametric MRI (Dynamic T1/T2) | Tumor Detection & Severity (MELD Score) |
 
 ---
 
 ## 3. The Three Algorithmic Contributions
 
-| # | Name | File | Mathematical Formulation | What It Does |
-|---|------|------|--------------------------|--------------|
-| 1 | **CSG-Fusion** | `src/models/csg_fusion.py` | Counterfactual-sensitivity-gated, uncertainty-aware cross-modal fusion | Runs a differentiable counterfactual probe on tabular features each forward pass and uses the sensitivity signal + per-modality MC-Dropout uncertainty to gate cross-modal attention. A consistency loss keeps sensitivity aligned with clinically meaningful features (bilirubin, albumin, SGOT). |
-| 2 | **CUSP-Cascade** | `src/models/cascade_heads.py` | Cascaded multi-task heads with uncertainty + sensitivity propagation | Clinically-ordered cascade (detect → stage → severity) that propagates both epistemic uncertainty and the counterfactual sensitivity vector between stages, so downstream heads can hedge when upstream confidence is low. |
-| 3 | **CGCT** | `src/training/confidence_gated_training.py` | Confidence-gated scheduled sampling for cascades | Confidence-Gated Cascade Training — an adaptation of confidence-aware scheduled sampling (Liu et al. 2021) from autoregressive sequence decoding to a heterogeneous multi-task clinical cascade. Per sample, decides whether the next stage conditions on its own upstream prediction or ground truth, based on upstream uncertainty, with a decaying global schedule. |
+| Innovation | Core Module | Primary Source File | Algorithmic Mechanism | Clinical & Technical Advantage |
+|:---:|:---|:---|:---|:---|
+| ⭐ **Contribution 1** | **CSG-Fusion** | `src/models/csg_fusion.py` | Counterfactual-sensitivity-gated cross-modal bidirectional attention | Dynamically gates imaging vs tabular channels based on biomarker sensitivity and epistemic uncertainty |
+| ⭐ **Contribution 2** | **CUSP-Cascade** | `src/models/cascade_heads.py` | Clinically-ordered multi-task cascade with uncertainty & sensitivity routing | Downstream staging and severity heads hedge predictions when upstream detection confidence is low |
+| ⭐ **Contribution 3** | **CGCT** | `src/training/confidence_gated_training.py` | Confidence-gated scheduled sampling across heterogeneous tasks | Prevents cascade error propagation during early training via adaptive teacher forcing |
 
 The defensible novelty claim is the **specific combination applied to this specific problem** — every individual building block has prior art outside hepatology AI.
 
@@ -534,11 +534,11 @@ threshold  = 0.15 → Uncertainty threshold for trusting predictions
 
 **Interpretation for a single sample:**
 
-| Uncertainty | TF Rate | Action |
-|-------------|---------|--------|
-| Low (< 0.05) | Late (0.2) | Use model's own prediction (self_prob ≈ 0.8) |
-| High (> 0.15) | Late (0.2) | Use ground truth (self_prob ≈ 0) |
-| Any | Early (1.0) | Use ground truth (self_prob ≈ 0) |
+| Epistemic Uncertainty ($\sigma_i$) | Training Phase / TF Rate | Scheduled Sampling Action | Effective Conditioning |
+|:---:|:---:|:---|:---:|
+| 🟢 **Low** ($\sigma_i < 0.05$) | Late Epochs ($TF = 0.2$) | Use model's autonomous prediction ($p_{\text{self}} \approx 0.80$) | 80% Self-Prediction |
+| 🔴 **High** ($\sigma_i > 0.15$) | Late Epochs ($TF = 0.2$) | Fallback to ground truth clinical label ($p_{\text{self}} \approx 0$) | 100% Ground Truth |
+| 🟡 **Any Uncertainty** | Early Epochs ($TF = 1.0$) | Full teacher forcing ($p_{\text{self}} = 0$) | 100% Ground Truth |
 
 ---
 
@@ -600,17 +600,17 @@ ProjectionHead: Linear(256, 512) → BatchNorm1d → ReLU → Linear(512, 128)
 
 ### 6.5 Training Configuration
 
-| Parameter | Value |
-|-----------|-------|
-| Epochs | 25 |
-| Batch Size | 16 |
-| Learning Rate | 3×10⁻⁴ |
-| Weight Decay | 1×10⁻⁶ |
-| Optimizer | AdamW |
-| Scheduler | CosineAnnealing |
-| Temperature | 0.5 |
-| Image Size | 224×224 |
-| Dataset | CirrMRI600+ unlabeled slices (~1100 slices) |
+| Hyperparameter | Value | Description / Configuration Details |
+|:---|:---:|:---|
+| 🔄 **Pre-training Epochs** | `25` | Domain visual representation warmup |
+| 📦 **Batch Size** | `16` | Per-device batch for contrastive pairs |
+| ⚡ **Base Learning Rate** | `3 × 10⁻⁴` | AdamW decoupled weight decay |
+| 📉 **Weight Decay** | `1 × 10⁻⁶` | $L_2$ regularization on Swin-CNN weights |
+| ⚙️ **Optimizer** | `AdamW` | Betas: `(0.9, 0.999)`, eps: `1e-8` |
+| 🎯 **LR Scheduler** | `CosineAnnealingLR` | Minimum lr: `1 × 10⁻⁶` |
+| 🌡️ **NT-Xent Temperature ($\tau$)** | `0.5` | Scaled cosine similarity distance |
+| 🖼️ **Image Resolution** | `224 × 224 × 3` | Bicubic interpolation with ImageNet normalization |
+| 🗄️ **Unlabeled Corpus** | `CirrMRI600+` | ~1,100 axial hepatic MRI slices (`.npy`) |
 
 ---
 
@@ -744,14 +744,14 @@ For N = 10 stochastic forward passes (dropout active at inference):
   <em>Figure 8: Multimodal Liver Disease Dataset Spectrum — CirrMRI600+ (3D MRI volumes), NAFLD Ultrasound (B-mode images across normal/benign/malignant), Cirrhosis clinical cohort (418 patients), and ILPD Indian Liver Patient dataset (583 records).</em>
 </p>
 
-### 8.1 Raw Datasets
+### 8.1 Multimodal Clinical Datasets
 
-| Dataset | Type | # Samples | Use | Source |
-|---------|------|-----------|-----|--------|
-| **ILPD** (Indian Liver Patient Dataset) | Tabular CSV | 583 patients | Tabular pipeline benchmark | UCI Repository |
-| **Cirrhosis Patient Dataset** | Tabular CSV | 418 patients | Multi-class staging (4 stages) | Kaggle |
-| **NAFLD Ultrasound** | Paired: Images + Clinical | 87 images + 55 patients | **Primary** multimodal experiments | Kaggle |
-| **CirrMRI600+** | 3D MRI Volumes (NIfTI) | 600+ subjects (T1, T2, Healthy) | SimCLR pre-training (unlabeled) | CirrMRI Dataset |
+| Dataset Entity | Modality Format | Cohort Size / Dimensions | Target Role in Pipeline | Key Biomarkers & Features | Origin / Benchmark |
+|:---|:---:|:---:|:---|:---|:---:|
+| 📊 **ILPD** (Indian Liver Patient) | Tabular CSV | 583 Patients (10 features) | Tabular pipeline baseline & validation | TB, DB, Alkphos, Sgpt, Sgot, TP, Albumin, A/G Ratio | [UCI Repository](https://archive.ics.uci.edu) |
+| 📊 **Cirrhosis Cohort** | Tabular CSV | 418 Patients (18 features) | Multi-class staging (Stages I–IV) | Bilirubin, Albumin, Copper, Platelets, Prothrombin | [Mayo Clinic / Kaggle](https://www.kaggle.com) |
+| 🖼️📊 **NAFLD Ultrasound Triad** | Paired B-Mode US + Clinical | 87 Images + 55 Patients | **Primary** paired multimodal training | Normal, Benign Steatosis, Malignant Fatty Liver | [Kaggle Ultrasound](https://www.kaggle.com) |
+| 🩻 **CirrMRI600+** | 3D NIfTI MRI Volumes | 600+ Subjects (~1,100 Slices) | SimCLR self-supervised pre-training | T1-3D, T2-2D, T2-3D, Healthy Controls | [CirrMRI Open](https://github.com) |
 
 ### 8.2 Data Preprocessing Pipeline
 
@@ -853,16 +853,18 @@ for epoch in range(epochs):
     scheduler.step()
 ```
 
-### 10.2 Optimizer & Scheduler
+### 10.2 Optimizer, Regularization & Training Hyperparameters
 
-| Parameter | Value |
-|-----------|-------|
-| Optimizer | AdamW (lr=3×10⁻⁴, weight_decay=1×10⁻⁴) |
-| Scheduler | CosineAnnealingLR (T_max=epochs) |
-| Warmup | 3 epochs (linear warmup) |
-| Gradient Clipping | max_norm=1.0 |
-| Label Smoothing | 0.1 |
-| Dropout | 0.3 (heads), 0.1 (encoders/fusion) |
+| Hyperparameter | Optimal Setting | Functional Role / Regularization Purpose |
+|:---|:---:|:---|
+| ⚙️ **Optimizer** | `AdamW` | Adaptive moment estimation with decoupled weight decay |
+| ⚡ **Base Learning Rate** | `3 × 10⁻⁴` | Scaled learning rate across all encoders & heads |
+| 📉 **Weight Decay** | `1 × 10⁻⁴` | $L_2$ penalty to prevent overfitting on clinical tabular traits |
+| 📈 **LR Scheduler** | `CosineAnnealingLR` | Smooth decay without restarts ($T_{\text{max}} = \text{epochs}$) |
+| 🔥 **Warmup Schedule** | `3 Epochs` | Linear ramp to stabilize early multimodal gradients |
+| ✂️ **Gradient Clipping** | `max_norm = 1.0` | Prevents exploding gradients in cascaded attention |
+| 🏷️ **Label Smoothing** | `0.10` | Calibrates overconfident logits in multi-class staging |
+| 🎲 **Dropout Rates** | `0.30` (Heads), `0.10` (Encoders) | MC-Dropout uncertainty sampling and stochastic regularizer |
 
 ### 10.3 Training Convergence & Loss Dynamics
 
@@ -876,54 +878,55 @@ for epoch in range(epochs):
 
 ---
 
-## 11. Evaluation Metrics
+## 11. Evaluation Metrics & Clinical Validation Benchmarks
 
 **File:** `src/evaluate.py`
 
-### Detection (Binary Classification)
+### 11.1 Task 1: Disease Detection (Binary Classification)
 
-| Metric | Formula | Clinical Interpretation |
-|--------|---------|------------------------|
-| **AUC-ROC** | Area under ROC curve | Discrimination ability across all thresholds |
-| **Sensitivity** | TP / (TP + FN) | Ability to detect diseased patients (critical: minimize missed diagnoses) |
-| **Specificity** | TN / (TN + FP) | Ability to correctly identify healthy patients |
-| **F1 Score** | 2·P·R / (P+R) | Harmonic mean of precision and recall |
-| **Accuracy** | (TP+TN) / N | Overall correctness |
+| Metric | Mathematical Formula | Target Benchmark | Clinical Justification & Relevance |
+|:---|:---:|:---:|:---|
+| 🎯 **AUC-ROC** | $\int_0^1 \text{TPR}(F^{-1}(t)) \, dt$ | `> 0.92` | Threshold-independent discriminative performance |
+| 🩺 **Sensitivity (Recall)** | $\frac{\text{TP}}{\text{TP} + \text{FN}}$ | `> 0.94` | Maximizes detection rate, minimizing fatal false negatives |
+| 🛡️ **Specificity** | $\frac{\text{TN}}{\text{TN} + \text{FP}}$ | `> 0.88` | Eliminates unnecessary invasive biopsies for healthy patients |
+| ⚖️ **F1-Score** | $2 \times \frac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}}$ | `> 0.90` | Balances precision and recall under clinical class imbalance |
+| 📊 **Accuracy** | $\frac{\text{TP} + \text{TN}}{\text{Total}}$ | `> 0.91` | Overall diagnostic correctness |
 
-### Staging (Multi-Class Classification)
+### 11.2 Task 2: Disease Staging (4-Class Fibrosis / Cirrhosis)
 
-| Metric | Formula | Clinical Interpretation |
-|--------|---------|------------------------|
-| **F1-Macro** | Unweighted mean of per-class F1 | Equal importance to all stages, especially rare Stage IV |
-| **Cohen's Kappa** | Agreement beyond chance | Clinical inter-rater reliability equivalent |
-| **Accuracy** | Correct / Total | Overall staging correctness |
+| Metric | Mathematical Formula | Target Benchmark | Clinical Justification & Relevance |
+|:---|:---:|:---:|:---|
+| ⚖️ **Macro-F1** | $\frac{1}{C} \sum_{c=1}^C \text{F1}_c$ | `> 0.85` | Unweighted average ensuring rare Stage IV cases are protected |
+| 🤝 **Cohen's Kappa ($\kappa$)** | $\frac{p_o - p_e}{1 - p_e}$ | `> 0.80` | Measures inter-rater agreement against senior hepatologists |
+| 📊 **Staging Accuracy** | $\frac{\sum \text{Correct}}{\text{Total}}$ | `> 0.86` | Multi-class concordance across histological stages I–IV |
 
-### Severity (Regression)
+### 11.3 Task 3: Severity Assessment (MELD Score Regression)
 
-| Metric | Formula | Clinical Interpretation |
-|--------|---------|------------------------|
-| **MAE** | Mean absolute error | Average MELD score prediction error |
-| **RMSE** | Root mean squared error | Penalizes large errors more heavily |
+| Metric | Mathematical Formula | Target Benchmark | Clinical Justification & Relevance |
+|:---|:---:|:---:|:---|
+| 📉 **MAE** | $\frac{1}{N}\sum \|y_i - \hat{y}_i\|$ | `< 1.80` | Average error in continuous MELD (Model for End-Stage Liver Disease) |
+| 📐 **RMSE** | $\sqrt{\frac{1}{N}\sum (y_i - \hat{y}_i)^2}$ | `< 2.40` | Strongly penalizes dangerous outlier severity misestimations |
+| 📈 **$R^2$ Score** | $1 - \frac{\sum (y_i - \hat{y}_i)^2}{\sum (y_i - \bar{y})^2}$ | `> 0.88` | Proportion of clinical variance explained by multimodal features |
 
-### Uncertainty Calibration
+### 11.4 Bayesian Uncertainty Calibration
 
-| Metric | Formula | Clinical Interpretation |
-|--------|---------|------------------------|
-| **ECE** | Expected Calibration Error | Is the model's stated confidence accurate? |
+| Metric | Mathematical Formula | Target Benchmark | Clinical Justification & Relevance |
+|:---|:---:|:---:|:---|
+| 🎯 **ECE** (Expected Calibration Error) | $\sum_{m=1}^M \frac{\|B_m\|}{N} \|\text{acc}(B_m) - \text{conf}(B_m)\|$ | `< 0.04` | Confirms model confidence reflects true diagnostic accuracy |
 
 ---
 
 ## 12. Ablation Study Design
 
-Five configurations isolate each contribution's effect:
+Five configurations isolate each contribution's individual and synergistic effect:
 
-| # | Config Name | Fusion | Heads | CGCT | What It Tests |
-|---|-------------|--------|-------|------|---------------|
-| 1 | `baseline` | cross_attention | independent | off | Baseline without any contributions |
-| 2 | `csg_only` | **csg** | independent | off | Effect of CSG-Fusion alone |
-| 3 | `cusp_only` | cross_attention | **cusp_cascade** | off | Effect of CUSP-Cascade alone |
-| 4 | `csg_cusp` | **csg** | **cusp_cascade** | off | Combined CSG + CUSP without CGCT |
-| 5 | `full_system` | **csg** | **cusp_cascade** | **on** | Full system with all three contributions |
+| Configuration ID | Architecture Setup | Fusion Mechanism | Multi-Task Heads | CGCT Gating | Scientific Purpose & Verification |
+|:---:|:---|:---:|:---:|:---:|:---|
+| 🔬 **Config 1** | `baseline` | `cross_attention` | `independent` | ❌ Off | Un-gated standard cross-attention baseline |
+| 🔬 **Config 2** | `csg_only` | ⭐ **CSG-Fusion** | `independent` | ❌ Off | Evaluates counterfactual sensitivity gating in isolation |
+| 🔬 **Config 3** | `cusp_only` | `cross_attention` | ⭐ **CUSP-Cascade** | ❌ Off | Evaluates cascading uncertainty propagation alone |
+| 🔬 **Config 4** | `csg_cusp` | ⭐ **CSG-Fusion** | ⭐ **CUSP-Cascade** | ❌ Off | Tests CSG + CUSP coupling without scheduled sampling |
+| 🏆 **Config 5** | `full_system` | ⭐ **CSG-Fusion** | ⭐ **CUSP-Cascade** | 🟢 **Active** | Full CMCHT-XAI with all three novel contributions |
 
 **Run all five:**
 ```bash
@@ -1065,16 +1068,16 @@ Changing these three toggles generates all five ablation configurations without 
 
 ---
 
-## 15. Implementation Roadmap
+## 15. Implementation Roadmap & Milestones
 
-| Phase | Weeks | Command | Deliverable |
-|-------|-------|---------|-------------|
-| **Phase 1: Data Prep** | 1–3 | `python -m src.data.preprocessing` | Cleaned CSVs + image arrays in `data/processed/` |
-| **Phase 2: Pre-training** | 4–6 | `python src/pretrain/simclr.py` | `checkpoints/simclr_encoder.pth` (domain-specific imaging weights) |
-| **Phase 3: Hybrid Training** | 7–12 | `python src/train.py` | `checkpoints/cmcht_xai_best.pth` (trained CMCHT-XAI model) |
-| **Phase 4: XAI** | 13–15 | `python src/explainability/run_explain.py` | SHAP, Grad-CAM, counterfactuals, uncertainty in `results/` |
-| **Phase 5: Evaluation** | 16–18 | `python src/evaluate.py --ablation` | Metrics tables, ablation comparison, statistical tests |
-| **Phase 6: Dashboard** | 19–20 | `uvicorn api.server:app` + `npm run dev` | Clinical dashboard (Next.js + FastAPI) |
+| Stage | Estimated Timeline | CLI Execution Command | Concrete Deliverable Artifact | Status |
+|:---:|:---:|:---|:---|:---:|
+| 🗄️ **Phase 1: Data Prep** | Weeks 1–3 | `python -m src.data.preprocessing` | Preprocessed tabular `.csv` & image `.npy` arrays in `data/processed/` | 🟢 **Complete** |
+| 🔄 **Phase 2: Pre-training** | Weeks 4–6 | `python src/pretrain/simclr.py --config config/config.yaml` | `checkpoints/simclr_encoder.pth` (domain-specific imaging weights) | 🟢 **Complete** |
+| 🧠 **Phase 3: Hybrid Training** | Weeks 7–12 | `python src/train.py --config config/config.yaml` | `checkpoints/cmcht_xai_best.pth` (trained CMCHT-XAI pipeline) | 🟢 **Complete** |
+| 🔍 **Phase 4: Explainability** | Weeks 13–15 | `python src/explainability/run_explain.py --config config/config.yaml` | SHAP, Grad-CAM++, counterfactuals & uncertainty outputs | 🟢 **Complete** |
+| 📊 **Phase 5: Evaluation** | Weeks 16–18 | `python src/evaluate.py --config config/config.yaml --ablation` | Multi-task metrics tables, ablation comparison & benchmarks | 🟢 **Complete** |
+| 💻 **Phase 6: Clinical Dashboard**| Weeks 19–20 | `uvicorn api.server:app` + `npm run dev` | Full Next.js 3D liver web dashboard + FastAPI backend | 🟢 **Complete** |
 
 ---
 
@@ -1087,20 +1090,22 @@ Changing these three toggles generates all five ablation configurations without 
 pip install -r requirements.txt
 ```
 
-### Key Dependencies
+### Key Dependencies & Infrastructure
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `torch` | ≥2.0 | Deep learning framework |
-| `timm` | ≥0.9 | Swin Transformer backbone |
-| `torchvision` | ≥0.15 | ResNet CNN stem |
-| `shap` | ≥0.42 | Feature attribution |
-| `dice-ml` | ≥0.11 | Counterfactual explanations |
-| `albumentations` | ≥1.3 | Image augmentation |
-| `pandas` | ≥2.0 | Data processing |
-| `scikit-learn` | ≥1.3 | Metrics, preprocessing |
-| `imbalanced-learn` | ≥0.11 | SMOTE resampling |
-| `nibabel` | ≥5.0 | NIfTI MRI volume loading |
+| Ecosystem Library | Supported Version | Architectural Purpose in Framework |
+|:---|:---:|:---|
+| 🔥 `torch` | `≥ 2.0.0` | Core tensor autograd, GPU acceleration & deep learning layers |
+| 👁️ `timm` | `≥ 0.9.0` | Hierarchical Swin-Tiny Vision Transformer backbone implementation |
+| 🖼️ `torchvision` | `≥ 0.15.0` | ResNet-34 CNN stem and medical image transformation ops |
+| 📊 `shap` | `≥ 0.42.0` | GradientExplainer / KernelExplainer for tabular feature attribution |
+| 🔮 `dice-ml` | `≥ 0.11.0` | Diverse Counterfactual Explanations for actionable clinical insights |
+| 🎨 `albumentations` | `≥ 1.3.0` | Specialized medical image augmentations (distortion, shift, blur) |
+| 📈 `pandas` | `≥ 2.0.0` | High-throughput clinical DataFrame processing & cohort filtering |
+| 🔬 `scikit-learn` | `≥ 1.3.0` | Stratified cross-validation, feature normalization & metric scoring |
+| ⚖️ `imbalanced-learn`| `≥ 0.11.0` | SMOTE & SMOTE-Tomek synthetic oversampling for class balance |
+| 🩻 `nibabel` | `≥ 5.0.0` | NIfTI format parser for 3D abdominal MRI volumes |
+| ⚡ `fastapi` | `≥ 0.100.0` | High-performance asynchronous REST API for clinical inference |
+| ⚛️ `next` | `≥ 14.0.0` | React frontend for interactive 3D clinical decision support |
 
 ### Step-by-Step
 
@@ -1197,18 +1202,18 @@ The clinical dashboard provides:
 
 ## 19. Key References
 
-| # | Reference | Contribution to This Work |
-|---|-----------|--------------------------|
-| 1 | Gorishniy et al. (2021) — *Revisiting Deep Learning Models for Tabular Data* | FT-Transformer architecture for tabular encoder |
-| 2 | Liu et al. (2021) — *Swin Transformer: Hierarchical Vision Transformer using Shifted Windows* | Swin-Tiny backbone for imaging encoder |
-| 3 | Chen et al. (2020) — *A Simple Framework for Contrastive Learning of Visual Representations* | SimCLR self-supervised pre-training |
-| 4 | Mothilal et al. (2020) — *Explaining Machine Learning Classifiers through Diverse Counterfactual Explanations* | DiCE counterfactual explanations |
-| 5 | Liu et al. (2021) — *Confidence-Aware Scheduled Sampling for Neural Machine Translation* | Source algorithm adapted for CGCT |
-| 6 | Selvaraju et al. (2017) — *Grad-CAM: Visual Explanations from Deep Networks* | Gradient-weighted Class Activation Mapping |
-| 7 | Lundberg & Lee (2017) — *A Unified Approach to Interpreting Model Predictions* | SHAP feature attribution framework |
-| 8 | Gal & Ghahramani (2016) — *Dropout as a Bayesian Approximation* | MC-Dropout uncertainty quantification |
-| 9 | He et al. (2016) — *Deep Residual Learning for Image Recognition* | ResNet-34 CNN stem |
-| 10 | Lin et al. (2017) — *Focal Loss for Dense Object Detection* | Focal loss for imbalanced staging classification |
+| # | Seminal Research Reference | Algorithmic Lineage & Role in CMCHT-XAI |
+|:---:|:---|:---|
+| 1 | Gorishniy et al. (2021) — *Revisiting Deep Learning Models for Tabular Data* (NeurIPS) | **FT-Transformer**: Feature Tokenizer Transformer for clinical tabular encoding |
+| 2 | Liu et al. (2021) — *Swin Transformer: Hierarchical Vision Transformer using Shifted Windows* (ICCV) | **Swin-Tiny Backbone**: Shifted window self-attention for medical imaging stem |
+| 3 | Chen et al. (2020) — *A Simple Framework for Contrastive Learning of Visual Representations* (ICML) | **SimCLR Pre-training**: NT-Xent contrastive loss on unlabeled liver slices |
+| 4 | Mothilal et al. (2020) — *Explaining Machine Learning Classifiers through Diverse Counterfactual Explanations* (FAT*) | **DiCE Framework**: Actionable biomarker perturbation recommendations |
+| 5 | Liu et al. (2021) — *Confidence-Aware Scheduled Sampling for Neural Machine Translation* (ACL) | **CGCT Origin**: Theoretical basis for uncertainty-gated cascade training |
+| 6 | Selvaraju et al. (2017) — *Grad-CAM: Visual Explanations from Deep Networks* (ICCV) | **Grad-CAM++ Localization**: Heatmap generation highlighting hepatic lesions |
+| 7 | Lundberg & Lee (2017) — *A Unified Approach to Interpreting Model Predictions* (NeurIPS) | **SHAP Framework**: Shapley additive global & local feature attributions |
+| 8 | Gal & Ghahramani (2016) — *Dropout as a Bayesian Approximation* (ICML) | **MC-Dropout**: Epistemic uncertainty quantification across all cascade heads |
+| 9 | He et al. (2016) — *Deep Residual Learning for Image Recognition* (CVPR) | **ResNet Stem**: Inductive bias preservation for local hepatic edge extraction |
+| 10 | Lin et al. (2017) — *Focal Loss for Dense Object Detection* (ICCV) | **Focal Loss**: Addressing severe class imbalance in cirrhosis staging (F0–F4) |
 
 ---
 
