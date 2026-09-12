@@ -6,9 +6,8 @@ import { usePathname } from "next/navigation";
 import {
   SquaresFour,
   Users,
-  TreeStructure,
+  Cube,
   ChartPieSlice,
-  TerminalWindow,
   Gear,
   Bell,
   CaretDown,
@@ -43,19 +42,7 @@ export function DashboardShell({
     {
       label: "3D Liver Model",
       href: "/liver3d",
-      icon: (props: any) => (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          className="h-5 w-5"
-          {...props}
-        >
-          <path d="M4 11C4 7 8 5 13 5C18 5 20 8 20 12C20 16 16 19 11 19C7 19 4 15 4 11Z" />
-          <path d="M10 7C10 11 13 14 17 15" strokeDasharray="1.5 1.5" />
-        </svg>
-      ),
+      icon: Cube,
       active: pathname.startsWith("/liver3d"),
     },
     {
