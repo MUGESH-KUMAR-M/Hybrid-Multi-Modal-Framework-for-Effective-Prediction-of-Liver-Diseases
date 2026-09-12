@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useRef, useState, useEffect } from "react";
 import {
   ArrowLeft,
   Heartbeat,
@@ -155,89 +155,126 @@ function mergeGeometriesManual(geos: THREE.BufferGeometry[]): THREE.BufferGeomet
    ═══════════════════════════════════════════════════════════════════ */
 
 function LiverModel({ heatmapIntensity }: { heatmapIntensity: number }) {
-  const meshRef = useRef<THREE.Mesh>(null);
+  const meshRef = useRef<THREE.Group>(null);
+  const [geometry, setGeometry] = useState<THREE.BufferGeometry | null>(null);
 
-  const geometry = useMemo(() => createLiverGeometry(), []);
+  // Load anatomically realistic liver geometry extracted via Marching Cubes
+  useEffect(() => {
+    let active = true;
+    fetch("/models/liver_anatomy.json")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        const geo = new THREE.BufferGeometry();
+        const positions = new Float32Array(data.vertices);
+        const normals = new Float32Array(data.normals);
+        const indices = data.indices;
 
-  // Apply heatmap vertex colors
-  useMemo(() => {
-    const positions = geometry.attributes.position;
-    const colorsArray = new Float32Array(positions.count * 3);
+        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+        geo.setIndex(indices);
 
-    for (let i = 0; i < positions.count; i++) {
-      const x = positions.getX(i);
-      const y = positions.getY(i);
-      const z = positions.getZ(i);
+        // Calculate Grad-CAM Heatmap vertex colors
+        const colorsArray = new Float32Array(positions.length);
+        for (let i = 0; i < positions.length / 3; i++) {
+          const x = positions[i * 3];
+          const y = positions[i * 3 + 1];
+          const z = positions[i * 3 + 2];
 
-      // Grad-CAM hotspot centered on right lobe area
-      const hotspot1 = Math.exp(
-        -(((x - 0.8) ** 2) / 1.2 + ((y - 0.1) ** 2) / 0.4 + ((z - 0.2) ** 2) / 0.8),
-      );
-      // Secondary hotspot
-      const hotspot2 =
-        0.5 *
-        Math.exp(
-          -(((x + 0.5) ** 2) / 0.6 + ((y + 0.1) ** 2) / 0.3 + ((z + 0.3) ** 2) / 0.5),
-        );
+          // Right Lobe Hotspot (vaulted dome)
+          const hotspot1 = Math.exp(
+            -(((x - 0.7) ** 2) / 0.7 + ((y - 0.2) ** 2) / 0.35 + ((z - 0.1) ** 2) / 0.5),
+          );
+          // Left Lobe Intermediate Hotspot
+          const hotspot2 =
+            0.65 *
+            Math.exp(
+              -(((x + 0.45) ** 2) / 0.5 + ((y + 0.05) ** 2) / 0.25 + ((z + 0.2) ** 2) / 0.45),
+            );
 
-      const heat = Math.min(1, (hotspot1 + hotspot2) * heatmapIntensity);
+          const heat = Math.min(1, (hotspot1 + hotspot2) * heatmapIntensity);
 
-      // Cybernetic clinical palette matching screenshot
-      let r = 0.05, g = 0.25, b = 0.65; // Base cyan/royal blue
-      if (heat < 0.25) {
-        // Cool blue to cyan margins
-        const t = heat / 0.25;
-        r = 0.05 * (1 - t) + 0.06 * t;
-        g = 0.25 * (1 - t) + 0.65 * t;
-        b = 0.65 * (1 - t) + 0.85 * t;
-      } else if (heat < 0.55) {
-        // Cyan to emerald green diffusion
-        const t = (heat - 0.25) / 0.3;
-        r = 0.06 * (1 - t) + 0.1 * t;
-        g = 0.65 * (1 - t) + 0.85 * t;
-        b = 0.85 * (1 - t) + 0.3 * t;
-      } else if (heat < 0.8) {
-        // Emerald to warm yellow/amber
-        const t = (heat - 0.55) / 0.25;
-        r = 0.1 * (1 - t) + 0.95 * t;
-        g = 0.85 * (1 - t) + 0.75 * t;
-        b = 0.3 * (1 - t) + 0.05 * t;
-      } else {
-        // High risk fiery red hotspots
-        const t = (heat - 0.8) / 0.2;
-        r = 0.95 * (1 - t) + 1.0 * t;
-        g = 0.75 * (1 - t) + 0.15 * t;
-        b = 0.05 * (1 - t) + 0.05 * t;
-      }
+          // Cybernetic clinical Grad-CAM spectrum
+          let r = 0.05, g = 0.25, b = 0.65;
+          if (heat < 0.25) {
+            const t = heat / 0.25;
+            r = 0.05 * (1 - t) + 0.06 * t;
+            g = 0.25 * (1 - t) + 0.65 * t;
+            b = 0.65 * (1 - t) + 0.85 * t;
+          } else if (heat < 0.55) {
+            const t = (heat - 0.25) / 0.3;
+            r = 0.06 * (1 - t) + 0.1 * t;
+            g = 0.65 * (1 - t) + 0.85 * t;
+            b = 0.85 * (1 - t) + 0.3 * t;
+          } else if (heat < 0.8) {
+            const t = (heat - 0.55) / 0.25;
+            r = 0.1 * (1 - t) + 0.95 * t;
+            g = 0.85 * (1 - t) + 0.75 * t;
+            b = 0.3 * (1 - t) + 0.05 * t;
+          } else {
+            const t = (heat - 0.8) / 0.2;
+            r = 0.95 * (1 - t) + 1.0 * t;
+            g = 0.75 * (1 - t) + 0.15 * t;
+            b = 0.05 * (1 - t) + 0.05 * t;
+          }
 
-      colorsArray[i * 3] = r;
-      colorsArray[i * 3 + 1] = g;
-      colorsArray[i * 3 + 2] = b;
-    }
+          colorsArray[i * 3] = r;
+          colorsArray[i * 3 + 1] = g;
+          colorsArray[i * 3 + 2] = b;
+        }
 
-    geometry.setAttribute("color", new THREE.BufferAttribute(colorsArray, 3));
-  }, [geometry, heatmapIntensity]);
+        geo.setAttribute("color", new THREE.BufferAttribute(colorsArray, 3));
+        setGeometry(geo);
+      })
+      .catch((err) => {
+        console.warn("Fallback to procedural geometry:", err);
+        if (active) setGeometry(createLiverGeometry());
+      });
 
-  // Slow auto-rotation
+    return () => {
+      active = false;
+    };
+  }, [heatmapIntensity]);
+
+  // Slow smooth auto-rotation
   useFrame((_, delta) => {
     if (meshRef.current) {
-      meshRef.current.rotation.y += delta * 0.12;
+      meshRef.current.rotation.y += delta * 0.15;
     }
   });
 
+  if (!geometry) {
+    return null;
+  }
+
   return (
-    <mesh ref={meshRef} geometry={geometry} castShadow receiveShadow>
-      <meshPhysicalMaterial
-        vertexColors
-        roughness={0.4}
-        metalness={0.05}
-        clearcoat={0.3}
-        clearcoatRoughness={0.4}
-        transparent
-        opacity={0.95}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
+    <group ref={meshRef}>
+      {/* Main Anatomical Liver Surface */}
+      <mesh geometry={geometry} castShadow receiveShadow>
+        <meshPhysicalMaterial
+          vertexColors
+          roughness={0.25}
+          metalness={0.06}
+          clearcoat={0.65}
+          clearcoatRoughness={0.25}
+          transmission={0.15}
+          thickness={0.5}
+          transparent
+          opacity={0.94}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+
+      {/* Futuristic Translucent Wireframe Rim */}
+      <mesh geometry={geometry}>
+        <meshBasicMaterial
+          wireframe
+          color="#06B6D4"
+          transparent
+          opacity={0.09}
+        />
+      </mesh>
+    </group>
   );
 }
 
