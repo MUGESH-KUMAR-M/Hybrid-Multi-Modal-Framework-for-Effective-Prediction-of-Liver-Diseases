@@ -1125,6 +1125,3 @@ The clinical dashboard provides:
 MIT License — see [LICENSE](LICENSE) for details.
 
 ---
-
-**Status:** All three contributions are **implemented and unit-tested** (see `tests/test_models.py`), confirming correct output shapes and value ranges end-to-end. SimCLR pre-training (Phase 2) is complete with 25 epochs of checkpoints. Training and evaluation on the full hybrid pipeline require processed multimodal data in `data/processed/` (Phase 1 complete).
-]]>
