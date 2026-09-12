@@ -107,6 +107,17 @@ The defensible novelty claim is the **specific combination applied to this speci
 
 ## 4. Complete System Architecture
 
+<p align="center">
+  <img src="Docs/images/system_architecture.png" alt="CMCHT-XAI Complete System Architecture Diagram" width="100%" style="border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);" />
+</p>
+
+<p align="center">
+  <em>Figure 1: Complete end-to-end architecture of CMCHT-XAI showing Multimodal Input, Dual Encoders (Swin-CNN & FT-Transformer), CSG-Fusion (Contribution 1), CUSP-Cascade (Contribution 2), CGCT Training Engine (Contribution 3), and Explainable AI (XAI) Layer.</em>
+</p>
+
+<details>
+<summary><b>📐 Click to expand ASCII Data Flow Architecture</b></summary>
+
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
 │                        INPUT LAYER                                      │
@@ -183,6 +194,8 @@ The defensible novelty claim is the **specific combination applied to this speci
 Training driven by CGCT (Contribution 3): gates each cascade stage
 between self-prediction and ground truth using upstream uncertainty.
 ```
+
+</details>
 
 ---
 
