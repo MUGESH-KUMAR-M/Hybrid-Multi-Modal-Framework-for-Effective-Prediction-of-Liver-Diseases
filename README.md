@@ -75,6 +75,17 @@ Liver disease is a leading cause of global mortality, with over 2 million deaths
 
 The framework mirrors the clinical diagnostic workflow:
 
+<p align="center">
+  <img src="Docs/images/clinical_workflow.png" alt="Clinical Workflow Integration" width="100%" style="border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);" />
+</p>
+
+<p align="center">
+  <em>Figure 2: Clinical Diagnostic Workflow — Seamless integration of laboratory blood markers and liver imaging into the 3-stage multi-task diagnostic cascade and decision-support explainability.</em>
+</p>
+
+<details>
+<summary><b>📐 Click to expand ASCII Diagnostic Flow</b></summary>
+
 ```
 Patient Presents → Blood Tests + Imaging → Detection → Staging → Severity → Treatment Plan
                         ↓                     ↓           ↓         ↓
@@ -82,6 +93,8 @@ Patient Presents → Blood Tests + Imaging → Detection → Staging → Severit
                    Fused Analysis         Binary     4-class    MELD
                    + Explanations       (yes/no)    (I-IV)    Score
 ```
+
+</details>
 
 ### 2.3 Target Liver Diseases
 
@@ -315,6 +328,14 @@ The [CLS] token acts as an **aggregated patient representation** that encapsulat
 ### 5.3 CSG-Fusion: Counterfactual-Sensitivity-Gated Fusion (Contribution 1)
 
 **File:** `src/models/csg_fusion.py`
+
+<p align="center">
+  <img src="Docs/images/csg_fusion_deepdive.png" alt="CSG-Fusion & CUSP-Cascade Schematic" width="100%" style="border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);" />
+</p>
+
+<p align="center">
+  <em>Figure 3: CSG-Fusion & CUSP-Cascade Architectural Mechanism — Detail of counterfactual probe sensitivity gating, MC-Dropout uncertainty modulation, and cascade propagation between detection, staging, and severity heads.</em>
+</p>
 
 This is the first of three novel contributions. It answers: *"How should we combine imaging and tabular information when one modality might be unreliable or insensitive?"*
 
@@ -617,13 +638,29 @@ explainer = shap.GradientExplainer(wrapper, background_data)
 shap_values = explainer.shap_values(test_samples)
 ```
 
-**Output:** SHAP summary plot showing feature importance for each prediction, saved to `results/explainability/shap_summary.png`.
+**Output:** SHAP summary plot showing feature importance for each prediction, saved to `Docs/images/shap_summary.png`.
+
+<p align="center">
+  <img src="Docs/images/shap_summary.png" alt="SHAP Feature Attribution Plot" width="85%" style="border-radius: 6px; box-shadow: 0 4px 15px rgba(0,0,0,0.25);" />
+</p>
+
+<p align="center">
+  <em>Figure 4: Global SHAP feature attribution ranking clinical biomarkers (Bilirubin, Albumin, AST, Platelets, etc.) driving prediction decisions.</em>
+</p>
 
 ### 7.2 Grad-CAM++: Visual Localization for Imaging Pathway
 
 **File:** `src/explainability/gradcam.py`
 
 **Question answered:** *"Which image regions drove this prediction?"*
+
+<p align="center">
+  <img src="Docs/images/gradcam_sample.png" alt="Grad-CAM++ Visual Localization Heatmap" width="85%" style="border-radius: 6px; box-shadow: 0 4px 15px rgba(0,0,0,0.25);" />
+</p>
+
+<p align="center">
+  <em>Figure 5: Grad-CAM++ visual localization heatmap overlaying hepatic lesion and cirrhotic parenchymal regions on liver scan slices.</em>
+</p>
 
 **Algorithm (Grad-CAM++ variant):**
 
@@ -649,6 +686,14 @@ shap_values = explainer.shap_values(test_samples)
 **File:** `src/explainability/counterfactual.py`
 
 **Question answered:** *"What minimal changes to the patient's features would change the prediction?"*
+
+<p align="center">
+  <img src="Docs/images/counterfactual_example.png" alt="DiCE Counterfactual Analysis" width="85%" style="border-radius: 6px; box-shadow: 0 4px 15px rgba(0,0,0,0.25);" />
+</p>
+
+<p align="center">
+  <em>Figure 6: Counterfactual biomarker trajectory showing actionable clinical feature modifications required to transition from high-risk to low-risk status.</em>
+</p>
 
 **Example output:**
 ```
@@ -802,6 +847,16 @@ for epoch in range(epochs):
 | Gradient Clipping | max_norm=1.0 |
 | Label Smoothing | 0.1 |
 | Dropout | 0.3 (heads), 0.1 (encoders/fusion) |
+
+### 10.3 Training Convergence & Loss Dynamics
+
+<p align="center">
+  <img src="Docs/images/training_curves.png" alt="CMCHT-XAI Multi-Task Training Curves" width="90%" style="border-radius: 6px; box-shadow: 0 4px 15px rgba(0,0,0,0.25);" />
+</p>
+
+<p align="center">
+  <em>Figure 7: Multi-task convergence curves illustrating loss descent across Detection (BCE Loss), Staging (Focal Loss), Severity (Smooth L1 Loss), and CSG consistency constraint.</em>
+</p>
 
 ---
 
