@@ -15,6 +15,7 @@ import {
   Trash,
 } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
+import { DashboardShell } from "@/components/dashboard-shell";
 
 interface BatchRow {
   id: number;
@@ -139,35 +140,11 @@ export default function BatchPage() {
   const diseaseCount = rows.filter((r) => r.prediction && r.prediction.detection_prob >= 0.5).length;
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Nav */}
-      <nav className="sticky top-0 z-50 border-b border-border bg-background/70 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-3 text-muted transition-colors hover:text-foreground">
-            <ArrowLeft size={16} />
-            <Heartbeat size={20} weight="duotone" className="text-accent" />
-            <span className="text-sm font-semibold">CMCHT-XAI</span>
-          </Link>
-          <div className="flex items-center gap-4 text-[13px]">
-            <Link href="/dashboard" className="text-muted hover:text-foreground transition-colors">Dashboard</Link>
-            <Link href="/performance" className="text-muted hover:text-foreground transition-colors">Performance</Link>
-          </div>
-        </div>
-      </nav>
-
-      <div className="mx-auto max-w-6xl px-6 py-12">
-        {/* Header */}
-        <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mb-10">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-muted text-accent">
-              <UploadSimple size={20} weight="duotone" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Batch Prediction</h1>
-              <p className="mt-1 text-[13px] text-muted">Upload a CSV of multiple patients — run inference on all at once</p>
-            </div>
-          </div>
-        </motion.div>
+    <DashboardShell
+      pageTitle="Patient Batch"
+      subtitle="High-throughput clinical batch inference and multi-patient cohort triage"
+    >
+      <div className="max-w-6xl mx-auto space-y-6">
 
         {/* Upload Area */}
         {rows.length === 0 && (
@@ -339,6 +316,6 @@ export default function BatchPage() {
           </>
         )}
       </div>
-    </div>
+    </DashboardShell>
   );
 }

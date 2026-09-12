@@ -13,6 +13,7 @@ import {
   ArrowRight,
 } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
+import { DashboardShell } from "@/components/dashboard-shell";
 
 const PIPELINE = [
   {
@@ -111,42 +112,11 @@ export default function ArchitecturePage() {
   const reduce = useReducedMotion();
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Nav */}
-      <nav className="sticky top-0 z-50 border-b border-border bg-background/70 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-3 text-muted transition-colors hover:text-foreground">
-            <ArrowLeft size={16} />
-            <Heartbeat size={20} weight="duotone" className="text-accent" />
-            <span className="text-sm font-semibold">CMCHT-XAI</span>
-          </Link>
-          <div className="flex items-center gap-4 text-[13px]">
-            <Link href="/dashboard" className="text-muted hover:text-foreground transition-colors">Dashboard</Link>
-            <Link href="/performance" className="text-muted hover:text-foreground transition-colors">Performance</Link>
-            <Link href="/training" className="text-muted hover:text-foreground transition-colors">Training</Link>
-          </div>
-        </div>
-      </nav>
-
-      <div className="mx-auto max-w-5xl px-6 py-12">
-        {/* Header */}
-        <motion.div
-          initial={reduce ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-16"
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-muted text-accent">
-              <TreeStructure size={20} weight="duotone" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight md:text-3xl">System Architecture</h1>
-              <p className="mt-1 text-[13px] text-muted">
-                CMCHT-XAI pipeline components, parameters, and novel contributions
-              </p>
-            </div>
-          </div>
-        </motion.div>
+    <DashboardShell
+      pageTitle="Architecture"
+      subtitle="Cross-modal contrastive hybrid transformer pipeline components, parameters, and novel contributions"
+    >
+      <div className="max-w-6xl mx-auto space-y-8">
 
         {/* ── Pipeline Flow ───────────────────────── */}
         <div className="relative">
@@ -311,6 +281,6 @@ export default function ArchitecturePage() {
           <p className="mt-2 text-[13px] text-muted">Swin-CNN (~26.8M) + FT-Transformer (~0.3M) + CSG-Fusion (~2.1M) + CUSP-Cascade (~1.5M)</p>
         </motion.div>
       </div>
-    </div>
+    </DashboardShell>
   );
 }
