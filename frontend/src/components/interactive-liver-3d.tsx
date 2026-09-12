@@ -20,8 +20,8 @@ import {
   Sparkle,
 } from "@phosphor-icons/react";
 
-// Preload the user's exact 3D model
-useGLTF.preload("/meshy-model.glb");
+// Preload the authentic clinical 3D anatomical liver volume (model_1.obj + model_0.obj)
+useGLTF.preload("/clinical_liver_combined.glb");
 
 export type ViewMode = "anatomical" | "gradcam" | "wireframe" | "xray";
 
@@ -34,46 +34,49 @@ export interface MarkerInfo {
   color: string;
 }
 
+// Markers registered to the exact anatomical bounds of the clinical liver volume
 export const CLINICAL_MARKERS: MarkerInfo[] = [
   {
     id: "right-lobe",
-    name: "Right Hepatic Lobe",
-    pos: [1.35, 0.2, 0.35],
+    name: "Right Hepatic Lobe (Seg V–VIII)",
+    pos: [0.72, 0.24, 0.18],
     risk: "98.4% Cirrhosis Activation",
-    description: "Segments V–VIII showing micro-nodular parenchymal stiffness",
+    description: "Dominant right lobular volume showing micro-nodular parenchymal stiffness",
     color: "#EF4444",
   },
   {
     id: "left-lobe",
-    name: "Left Lateral Lobe",
-    pos: [-1.3, 0.1, 0.15],
+    name: "Left Lateral Lobe (Seg II–III)",
+    pos: [-0.75, -0.05, 0.12],
     risk: "64.7% Fatty Infiltration",
-    description: "Segments II–III exhibiting moderate diffuse acoustic attenuation",
+    description: "Tapering lateral margin exhibiting acoustic attenuation",
     color: "#F59E0B",
   },
   {
-    id: "caudate-lobe",
-    name: "Caudate Lobe (Seg I)",
-    pos: [0.15, 0.85, -0.6],
-    risk: "Normal Morphology",
-    description: "No hypertrophy, regular vein drainage preserved",
+    id: "inferior-vena-cava",
+    name: "Inferior Vena Cava",
+    pos: [-0.05, 0.62, -0.22],
+    risk: "Retrohepatic IVC Conduit",
+    description: "Major systemic venous return canal traversing retrohepatic groove",
     color: "#10B981",
   },
   {
     id: "porta-hepatis",
-    name: "Porta Hepatis Bed",
-    pos: [-0.05, -0.85, 0.2],
+    name: "Porta Hepatis & Portal Vein",
+    pos: [-0.08, -0.32, 0.15],
     risk: "Elevated Portal Pressure",
-    description: "Main portal vein caliber 13.2mm (upper threshold)",
+    description: "Vascular confluence & main portal trunk entering visceral hilum",
     color: "#06B6D4",
   },
 ];
 
 /* ═══════════════════════════════════════════════════════════════════
-   HIGH-CONTRAST 256-STEP LOOKUP TABLE (LUT) FOR ZERO-LAG SLIDER
-   0% (Low) = Emerald Green & Cyan (Healthy Tissue)
-   50% (Mid) = Amber & Golden Orange (Fatty Infiltration)
-   100% (High) = Intense Crimson Red (Cirrhosis Fibrosis)
+   HIGH-CONTRAST MEDICAL HOLOGRAPHIC GRAD-CAM LUT
+   0.00–0.12 = Deep Cybernetic Navy Tissue (#08142C)
+   0.12–0.32 = Electric Glowing Cyan (#00F5D4 / #06B6D4)
+   0.32–0.52 = Vivid Emerald & Lime Green (#10B981 / #84CC16)
+   0.52–0.72 = Bright Golden Yellow & Fiery Amber (#FACC15 / #F97316)
+   0.72–1.00 = Blazing Fiery Crimson-Red Hotspot (#FF1E40 / #DC2626)
    ═══════════════════════════════════════════════════════════════════ */
 const LUT_R = new Float32Array(256);
 const LUT_G = new Float32Array(256);
@@ -82,57 +85,49 @@ const LUT_B = new Float32Array(256);
 for (let i = 0; i < 256; i++) {
   const t = i / 255;
   if (t < 0.25) {
+    // 0.00–0.25: Healthy Organ Baseline (vivid glowing cyan/emerald green, perfectly readable at low risk)
     const k = t / 0.25;
-    // Healthy Emerald Green (#10B981) to Cyan (#06B6D4)
-    LUT_R[i] = 0.06 * (1 - k) + 0.02 * k;
-    LUT_G[i] = 0.72 * (1 - k) + 0.71 * k;
-    LUT_B[i] = 0.51 * (1 - k) + 0.83 * k;
-  } else if (t < 0.5) {
+    LUT_R[i] = 0.05 * (1 - k) + 0.06 * k;
+    LUT_G[i] = 0.65 * (1 - k) + 0.88 * k;
+    LUT_B[i] = 0.62 * (1 - k) + 0.40 * k;
+  } else if (t < 0.50) {
+    // 0.25–0.50: Mild-to-Moderate Infiltration (Lime green to bright golden yellow)
     const k = (t - 0.25) / 0.25;
-    // Cyan to Vibrant Amber (#F59E0B)
-    LUT_R[i] = 0.02 * (1 - k) + 0.96 * k;
-    LUT_G[i] = 0.71 * (1 - k) + 0.62 * k;
-    LUT_B[i] = 0.83 * (1 - k) + 0.04 * k;
+    LUT_R[i] = 0.06 * (1 - k) + 0.95 * k;
+    LUT_G[i] = 0.88 * (1 - k) + 0.85 * k;
+    LUT_B[i] = 0.40 * (1 - k) + 0.10 * k;
   } else if (t < 0.75) {
-    const k = (t - 0.5) / 0.25;
-    // Amber to Deep Orange (#EA580C)
-    LUT_R[i] = 0.96 * (1 - k) + 0.92 * k;
-    LUT_G[i] = 0.62 * (1 - k) + 0.35 * k;
-    LUT_B[i] = 0.04 * (1 - k) + 0.05 * k;
+    // 0.50–0.75: Moderate Steatohepatitis (Warm amber to fiery orange)
+    const k = (t - 0.50) / 0.25;
+    LUT_R[i] = 0.95 * (1 - k) + 0.98 * k;
+    LUT_G[i] = 0.85 * (1 - k) + 0.40 * k;
+    LUT_B[i] = 0.10 * (1 - k) + 0.04 * k;
   } else {
+    // 0.75–1.00: Severe Cirrhosis Lesion Core (Blazing crimson red hotspot)
     const k = (t - 0.75) / 0.25;
-    // Deep Orange to Burning Crimson Red (#DC2626)
-    LUT_R[i] = 0.92 * (1 - k) + 0.88 * k;
-    LUT_G[i] = 0.35 * (1 - k) + 0.12 * k;
-    LUT_B[i] = 0.05 * (1 - k) + 0.12 * k;
+    LUT_R[i] = 0.98 * (1 - k) + 1.0 * k;
+    LUT_G[i] = 0.40 * (1 - k) + 0.08 * k;
+    LUT_B[i] = 0.04 * (1 - k) + 0.08 * k;
   }
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   OPTIMIZED MODEL MESH (Zero-lag vertex coloring & materials)
+   CLINICAL 3D ANATOMICAL LIVER VOLUME
+   Liver Parenchyma (model_1.obj) + Hepatic Vasculature (model_0.obj)
    ═══════════════════════════════════════════════════════════════════ */
-interface ModelMeshProps {
-  viewMode: ViewMode;
-  heatmapIntensity: number;
-  wireframeOverlay: boolean;
-  selectedSegment: string | null;
-  onSelectSegment?: (segment: string | null) => void;
-}
-
-function ModelMesh({
+function ClinicalModelInner({
   viewMode,
   heatmapIntensity,
-  wireframeOverlay,
-}: ModelMeshProps) {
-  const groupRef = useRef<THREE.Group>(null);
-  const gltf = useGLTF("/meshy-model.glb");
+  dynamicHeatmapGrid,
+}: {
+  viewMode: ViewMode;
+  heatmapIntensity: number;
+  dynamicHeatmapGrid?: number[][];
+}) {
+  const gltf = useGLTF("/clinical_liver_combined.glb");
+  const clonedScene = useMemo(() => gltf.scene.clone(true), [gltf.scene]);
 
-  // Clone scene once
-  const clonedScene = useMemo(() => {
-    return gltf.scene.clone(true);
-  }, [gltf.scene]);
-
-  // One-time geometry initialization: compute vertex normals & precompute base heat spatial field
+  // One-time geometry initialization: normals, bounding boxes, UVs & vertex colors
   useEffect(() => {
     clonedScene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
@@ -144,155 +139,209 @@ function ModelMesh({
           mesh.geometry.computeVertexNormals();
         }
 
+        mesh.geometry.computeBoundingBox();
+        const bbox = mesh.geometry.boundingBox;
+        const minX = bbox ? bbox.min.x : -1.0;
+        const maxX = bbox ? bbox.max.x : 1.0;
+        const minY = bbox ? bbox.min.y : -0.8;
+        const maxY = bbox ? bbox.max.y : 0.8;
+        const spanX = maxX - minX || 1;
+        const spanY = maxY - minY || 1;
+
         const pos = mesh.geometry.attributes.position;
         const count = pos.count;
 
-        // Initialize vertex colors buffer attribute if not present
+        // Initialize vertex colors for parenchyma
         if (!mesh.geometry.attributes.color || mesh.geometry.attributes.color.count !== count) {
           const colorsArray = new Float32Array(count * 3);
           for (let i = 0; i < count; i++) {
-            colorsArray[i * 3] = 0.06;
-            colorsArray[i * 3 + 1] = 0.72;
-            colorsArray[i * 3 + 2] = 0.51;
+            colorsArray[i * 3] = 0.1;
+            colorsArray[i * 3 + 1] = 0.75;
+            colorsArray[i * 3 + 2] = 0.5;
           }
           mesh.geometry.setAttribute("color", new THREE.BufferAttribute(colorsArray, 3));
         }
 
-        // Precompute spatial heat activation once onto userData
-        if (!mesh.geometry.userData.baseHeat) {
-          const baseHeat = new Float32Array(count);
+        // Cache coronal projection coords (u, v) for Grad-CAM sampling
+        if (!mesh.geometry.userData.projU) {
+          const projU = new Float32Array(count);
+          const projV = new Float32Array(count);
           for (let i = 0; i < count; i++) {
             const x = pos.getX(i);
             const y = pos.getY(i);
-            const z = pos.getZ(i);
-
-            // Hotspot 1: Right Lobe Cirrhosis (x > 0.1)
-            const h1 = Math.exp(
-              -(((x - 0.35) ** 2) / 0.18 + ((y - 0.05) ** 2) / 0.12 + ((z - 0.02) ** 2) / 0.15)
-            );
-            // Hotspot 2: Left Lobe Steatosis (x < -0.1)
-            const h2 =
-              0.65 *
-              Math.exp(
-                -(((x + 0.32) ** 2) / 0.14 + ((y + 0.08) ** 2) / 0.09 + ((z + 0.06) ** 2) / 0.12)
-              );
-            // Hotspot 3: Inferior Border
-            const h3 =
-              0.45 *
-              Math.exp(
-                -(((x - 0.05) ** 2) / 0.1 + ((y + 0.25) ** 2) / 0.08 + ((z - 0.12) ** 2) / 0.1)
-              );
-
-            baseHeat[i] = Math.min(1.0, h1 + h2 + h3);
+            projU[i] = Math.max(0, Math.min(1, (x - minX) / spanX));
+            projV[i] = Math.max(0, Math.min(1, 1 - (y - minY) / spanY));
           }
-          mesh.geometry.userData.baseHeat = baseHeat;
+          mesh.geometry.userData.projU = projU;
+          mesh.geometry.userData.projV = projV;
         }
       }
     });
   }, [clonedScene]);
 
-  // Material setup based on viewMode
+  // Robust material updates based on viewMode
   useEffect(() => {
     clonedScene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
+        const isParenchyma = mesh.name === "Liver_Parenchyma";
+        const isVasculature = mesh.name === "Hepatic_Vasculature";
 
-        if (viewMode === "wireframe") {
-          mesh.material = new THREE.MeshStandardMaterial({
-            wireframe: true,
-            color: new THREE.Color("#06B6D4"),
-            roughness: 0.3,
-            metalness: 0.8,
-            emissive: new THREE.Color("#0891B2"),
-            emissiveIntensity: 0.4,
-          });
-        } else if (viewMode === "xray") {
-          mesh.material = new THREE.MeshStandardMaterial({
-            color: new THREE.Color("#38BDF8"),
-            transparent: true,
-            opacity: 0.45,
-            roughness: 0.15,
-            metalness: 0.2,
-            side: THREE.DoubleSide,
-          });
-        } else if (viewMode === "gradcam") {
-          mesh.material = new THREE.MeshStandardMaterial({
-            color: new THREE.Color(0xffffff), // Must be white so vertexColors are 100% vibrant
-            vertexColors: true,
-            roughness: 0.35,
-            metalness: 0.05,
-            side: THREE.DoubleSide,
-          });
-        } else {
-          // Anatomical Organ Tissue Mode
-          mesh.material = new THREE.MeshStandardMaterial({
-            color: new THREE.Color("#8E2C24"),
-            roughness: 0.35,
-            metalness: 0.08,
-            side: THREE.DoubleSide,
-          });
+        if (isParenchyma) {
+          if (viewMode === "wireframe") {
+            mesh.material = new THREE.MeshStandardMaterial({
+              wireframe: true,
+              color: new THREE.Color("#06B6D4"),
+              roughness: 0.3,
+              metalness: 0.8,
+              emissive: new THREE.Color("#0891B2"),
+              emissiveIntensity: 0.35,
+            });
+          } else if (viewMode === "xray") {
+            mesh.material = new THREE.MeshStandardMaterial({
+              color: new THREE.Color("#38BDF8"),
+              transparent: true,
+              opacity: 0.28,
+              roughness: 0.15,
+              metalness: 0.2,
+              side: THREE.DoubleSide,
+            });
+          } else if (viewMode === "gradcam") {
+            mesh.material = new THREE.MeshStandardMaterial({
+              color: new THREE.Color(0xffffff),
+              vertexColors: true,
+              roughness: 0.32,
+              metalness: 0.05,
+              side: THREE.DoubleSide,
+            });
+          } else {
+            // Anatomical Tissue Mode (Real hepatic organ tissue: #331613)
+            mesh.material = new THREE.MeshStandardMaterial({
+              color: new THREE.Color("#331613"),
+              vertexColors: false,
+              roughness: 0.38,
+              metalness: 0.08,
+              side: THREE.DoubleSide,
+            });
+          }
+          mesh.material.needsUpdate = true;
+        } else if (isVasculature) {
+          if (viewMode === "wireframe") {
+            mesh.material = new THREE.MeshStandardMaterial({
+              wireframe: true,
+              color: new THREE.Color("#F43F5E"),
+              roughness: 0.2,
+              metalness: 0.7,
+              emissive: new THREE.Color("#E11D48"),
+              emissiveIntensity: 0.5,
+            });
+          } else if (viewMode === "xray") {
+            // Glowing internal vascular tree clearly visible through glass parenchyma
+            mesh.material = new THREE.MeshStandardMaterial({
+              color: new THREE.Color("#EC4899"),
+              emissive: new THREE.Color("#DB2777"),
+              emissiveIntensity: 0.95,
+              roughness: 0.1,
+              metalness: 0.4,
+              side: THREE.DoubleSide,
+            });
+          } else if (viewMode === "gradcam") {
+            // High-contrast venous landmark
+            mesh.material = new THREE.MeshStandardMaterial({
+              color: new THREE.Color("#EF4444"),
+              emissive: new THREE.Color("#B91C1C"),
+              emissiveIntensity: 0.5,
+              roughness: 0.25,
+              metalness: 0.3,
+              side: THREE.DoubleSide,
+            });
+          } else {
+            // Anatomical Portal & Vena Cava Vasculature
+            mesh.material = new THREE.MeshStandardMaterial({
+              color: new THREE.Color("#DC2626"),
+              emissive: new THREE.Color("#7F1D1D"),
+              emissiveIntensity: 0.25,
+              roughness: 0.28,
+              metalness: 0.35,
+              side: THREE.DoubleSide,
+            });
+          }
+          mesh.material.needsUpdate = true;
         }
       }
     });
   }, [clonedScene, viewMode]);
 
-  // Real-time instant color update when heatmapIntensity (Risk Slider) or viewMode changes
+  // Dynamic vertex color update on Parenchyma driven by Grad-CAM activations
   useEffect(() => {
     clonedScene.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
+      if ((child as THREE.Mesh).isMesh && child.name === "Liver_Parenchyma") {
         const mesh = child as THREE.Mesh;
-        const baseHeat = mesh.geometry.userData.baseHeat as Float32Array | undefined;
+        const projU = mesh.geometry.userData.projU as Float32Array | undefined;
+        const projV = mesh.geometry.userData.projV as Float32Array | undefined;
         const colorsAttr = mesh.geometry.attributes.color as THREE.BufferAttribute | undefined;
+        const pos = mesh.geometry.attributes.position;
 
-        if (baseHeat && colorsAttr) {
+        if (projU && projV && colorsAttr) {
           const colors = colorsAttr.array as Float32Array;
-          const count = baseHeat.length;
+          const count = projU.length;
+          const hasGrid =
+            dynamicHeatmapGrid &&
+            dynamicHeatmapGrid.length > 0 &&
+            dynamicHeatmapGrid[0].length > 0;
+          const rows = hasGrid ? dynamicHeatmapGrid.length : 0;
+          const cols = hasGrid ? dynamicHeatmapGrid[0].length : 0;
 
           if (viewMode === "gradcam") {
             for (let i = 0; i < count; i++) {
-              // At 0% risk: rawHeat is 0 -> LUT[0] = healthy green
-              // At 100% risk: rawHeat scales up -> LUT[255] = fiery red
-              const rawHeat = baseHeat[i] * heatmapIntensity;
-              const idx = rawHeat <= 0 ? 0 : rawHeat >= 1 ? 255 : (rawHeat * 255) | 0;
+              let rawActivation = 0.5;
+
+              if (hasGrid) {
+                const u = projU[i];
+                const v = projV[i];
+                const c = Math.max(0, Math.min(cols - 1, u * (cols - 1)));
+                const r = Math.max(0, Math.min(rows - 1, v * (rows - 1)));
+                const c0 = Math.floor(c);
+                const c1 = Math.min(cols - 1, c0 + 1);
+                const r0 = Math.floor(r);
+                const r1 = Math.min(rows - 1, r0 + 1);
+                const fc = c - c0;
+                const fr = r - r0;
+                const top = (1 - fc) * dynamicHeatmapGrid[r0][c0] + fc * dynamicHeatmapGrid[r0][c1];
+                const bot = (1 - fc) * dynamicHeatmapGrid[r1][c0] + fc * dynamicHeatmapGrid[r1][c1];
+                rawActivation = (1 - fr) * top + fr * bot;
+              } else {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                rawActivation = 0.45 + 0.35 * Math.sin(2.4 * x) * Math.cos(1.9 * y) + 0.2;
+              }
+
+              const effectiveHeat = rawActivation * heatmapIntensity;
+              const idx =
+                effectiveHeat <= 0 ? 0 : effectiveHeat >= 1 ? 255 : (effectiveHeat * 255) | 0;
+
               colors[i * 3] = LUT_R[idx];
               colors[i * 3 + 1] = LUT_G[idx];
               colors[i * 3 + 2] = LUT_B[idx];
             }
           } else {
-            // Default anatomical color
+            // #331613 fallback (R: 0.200, G: 0.086, B: 0.075)
             for (let i = 0; i < count; i++) {
-              colors[i * 3] = 0.58;
-              colors[i * 3 + 1] = 0.21;
-              colors[i * 3 + 2] = 0.18;
+              colors[i * 3] = 0.200;
+              colors[i * 3 + 1] = 0.086;
+              colors[i * 3 + 2] = 0.075;
             }
           }
           colorsAttr.needsUpdate = true;
         }
       }
     });
-  }, [clonedScene, viewMode, heatmapIntensity]);
+  }, [clonedScene, viewMode, heatmapIntensity, dynamicHeatmapGrid]);
 
   return (
-    <group ref={groupRef} dispose={null}>
-      <Center>
-        <primitive object={clonedScene} scale={1.85} />
-      </Center>
-
-      {/* Wireframe Overlay when toggled */}
-      {wireframeOverlay && viewMode !== "wireframe" && (
-        <Center>
-          <primitive object={clonedScene.clone(true)} scale={1.855}>
-            <meshBasicMaterial
-              attach="material"
-              wireframe
-              color="#14B8A6"
-              transparent
-              opacity={0.12}
-            />
-          </primitive>
-        </Center>
-      )}
-    </group>
+    <Center>
+      <primitive object={clonedScene} scale={1.55} rotation={[0.06, -0.12, 0]} />
+    </Center>
   );
 }
 
@@ -323,7 +372,6 @@ function ClinicalMarkers({
                 onSelectSegment?.(isSelected ? null : m.id);
               }}
             >
-              {/* Outer pulsing ring */}
               <mesh rotation={[-Math.PI / 2, 0, 0]}>
                 <ringGeometry args={[0.03, 0.055, 24]} />
                 <meshBasicMaterial
@@ -334,7 +382,6 @@ function ClinicalMarkers({
                 />
               </mesh>
 
-              {/* Central glowing node */}
               <mesh>
                 <sphereGeometry args={[0.025, 16, 16]} />
                 <meshStandardMaterial
@@ -345,7 +392,6 @@ function ClinicalMarkers({
                 />
               </mesh>
 
-              {/* Minimal numbered beacon pin — does NOT block or cover liver */}
               <Html
                 position={[0, 0.06, 0]}
                 center
@@ -361,7 +407,6 @@ function ClinicalMarkers({
                     isSelected ? "scale-125 z-50" : "hover:scale-110 opacity-90 hover:opacity-100"
                   }`}
                 >
-                  {/* Pin Dot with Index Number */}
                   <div
                     className={`w-5 h-5 rounded-full flex items-center justify-center text-[9.5px] font-mono font-bold text-white shadow-lg border backdrop-blur-md transition ${
                       isSelected
@@ -373,7 +418,6 @@ function ClinicalMarkers({
                     {idx + 1}
                   </div>
 
-                  {/* Tooltip visible only on hover or selection */}
                   <div
                     className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[10px] font-medium backdrop-blur-md border shadow-2xl transition-opacity pointer-events-none ${
                       isSelected
@@ -410,8 +454,11 @@ function ModelLoaderFallback() {
         <CircleNotch size={24} className="animate-spin text-teal-400" />
         <div className="text-center">
           <p className="text-xs font-semibold text-white tracking-wide">
-            Loading 3D Liver Model
+            Loading Anatomical Liver Volume
           </p>
+          <span className="text-[10px] text-slate-400 font-mono">
+            Parenchyma & Vasculature Segmentation
+          </span>
         </div>
       </div>
     </Html>
@@ -419,13 +466,16 @@ function ModelLoaderFallback() {
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   MAIN EXPORTED 3D VIEWER COMPONENT (Auto-spin totally removed)
+   MAIN EXPORTED 3D VIEWER COMPONENT
    ═══════════════════════════════════════════════════════════════════ */
 export interface InteractiveLiver3DProps {
   height?: string | number;
   initialMode?: ViewMode;
+  mode?: ViewMode;
+  onViewModeChange?: (mode: ViewMode) => void;
   initialHeatmap?: number;
-  controlledHeatmap?: number; // External controlled slider (0 to 1)
+  controlledHeatmap?: number;
+  dynamicHeatmapGrid?: number[][];
   showControlsBar?: boolean;
   compact?: boolean;
   defaultAutoRotate?: boolean;
@@ -435,21 +485,28 @@ export interface InteractiveLiver3DProps {
 export function InteractiveLiver3D({
   height = 540,
   initialMode = "gradcam",
+  mode: controlledMode,
+  onViewModeChange,
   initialHeatmap = 0.85,
   controlledHeatmap,
+  dynamicHeatmapGrid,
   showControlsBar = true,
   compact = false,
   onSegmentFocus,
 }: InteractiveLiver3DProps) {
   const [mounted, setMounted] = useState(false);
-  const [viewMode, setViewMode] = useState<ViewMode>(initialMode);
+  const [internalViewMode, setInternalViewMode] = useState<ViewMode>(initialMode);
+  const viewMode = controlledMode !== undefined ? controlledMode : internalViewMode;
+
+  const handleSetViewMode = (newMode: ViewMode) => {
+    setInternalViewMode(newMode);
+    onViewModeChange?.(newMode);
+  };
+
   const [internalHeatmap, setInternalHeatmap] = useState(initialHeatmap);
-  const [wireframeOverlay, setWireframeOverlay] = useState(false);
-  // Always default to false so the 3D model is 100% clean and unobstructed
   const [showMarkers, setShowMarkers] = useState(false);
   const [selectedSegment, setSelectedSegment] = useState<string | null>(null);
 
-  // Active heatmap value: prefers controlledHeatmap if provided, otherwise internalHeatmap
   const effectiveHeatmap =
     controlledHeatmap !== undefined ? controlledHeatmap : internalHeatmap;
 
@@ -457,12 +514,18 @@ export function InteractiveLiver3D({
     setMounted(true);
   }, []);
 
-  // When risk slider changes controlledHeatmap, immediately switch to gradcam mode so colors are reactive
+  // Switch to gradcam ONLY when the user actively changes the slider value!
+  const prevHeatmapRef = useRef<number | undefined>(controlledHeatmap);
   useEffect(() => {
-    if (controlledHeatmap !== undefined && viewMode !== "gradcam") {
-      setViewMode("gradcam");
+    if (
+      controlledHeatmap !== undefined &&
+      prevHeatmapRef.current !== undefined &&
+      Math.abs(controlledHeatmap - prevHeatmapRef.current) > 0.005
+    ) {
+      handleSetViewMode("gradcam");
     }
-  }, [controlledHeatmap, viewMode]);
+    prevHeatmapRef.current = controlledHeatmap;
+  }, [controlledHeatmap]);
 
   const handleSelectSegment = (id: string | null) => {
     setSelectedSegment(id);
@@ -478,9 +541,9 @@ export function InteractiveLiver3D({
         className="relative flex items-center justify-center rounded-2xl bg-gradient-to-b from-[#0A0E18] to-[#05070D] border border-[#162032]"
         style={{ height }}
       >
-        <div className="flex items-center gap-2.5 text-slate-400 text-xs">
-          <CircleNotch size={20} className="animate-spin text-teal-400" />
-          <span>Initializing 3D WebGL Canvas...</span>
+        <div className="flex flex-col items-center gap-2 text-slate-500">
+          <CircleNotch size={24} className="animate-spin text-teal-400" />
+          <span className="text-xs">Initializing 3D viewport...</span>
         </div>
       </div>
     );
@@ -493,7 +556,7 @@ export function InteractiveLiver3D({
     >
       {/* 3D WebGL Canvas */}
       <Canvas
-        camera={{ position: [2.8, 1.6, 3.2], fov: 42 }}
+        camera={{ position: [1.6, 1.2, 3.8], fov: 40 }}
         shadows={false}
         gl={{
           antialias: true,
@@ -504,21 +567,17 @@ export function InteractiveLiver3D({
           background: "radial-gradient(circle at center, #0F172A 0%, #080D18 55%, #04060B 100%)",
         }}
       >
-        {/* Lights */}
-        <ambientLight intensity={0.65} />
-        <directionalLight position={[5, 6, 4]} intensity={1.5} />
-        <directionalLight position={[-4, 3, -3]} intensity={0.6} color="#60A5FA" />
-        <pointLight position={[0, 4, 1]} intensity={0.8} color="#14B8A6" />
-        <pointLight position={[2, -2, 2]} intensity={0.4} color="#F97316" />
+        {/* Clean, pure neutral white studio lighting */}
+        <ambientLight intensity={0.9} />
+        <directionalLight position={[4, 6, 5]} intensity={1.5} color="#FFFFFF" />
+        <directionalLight position={[-4, 3, 2]} intensity={0.9} color="#FFFFFF" />
+        <directionalLight position={[0, -4, 2]} intensity={0.5} color="#E2E8F0" />
 
-        {/* 3D Model with Fallback */}
         <Suspense fallback={<ModelLoaderFallback />}>
-          <ModelMesh
+          <ClinicalModelInner
             viewMode={viewMode}
             heatmapIntensity={effectiveHeatmap}
-            wireframeOverlay={wireframeOverlay}
-            selectedSegment={selectedSegment}
-            onSelectSegment={handleSelectSegment}
+            dynamicHeatmapGrid={dynamicHeatmapGrid}
           />
           <ClinicalMarkers
             visible={showMarkers}
@@ -528,7 +587,7 @@ export function InteractiveLiver3D({
           <Environment preset="studio" />
         </Suspense>
 
-        {/* Interactive Controls — Rotates ONLY when user clicks and drags */}
+        {/* OrbitControls — strictly rotates on user drag, auto-spin permanently disabled */}
         <OrbitControls
           enablePan={true}
           enableDamping={true}
@@ -547,137 +606,97 @@ export function InteractiveLiver3D({
       <div className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 border-b-2 border-l-2 border-teal-500/40" />
       <div className="pointer-events-none absolute bottom-3 right-3 h-4 w-4 border-b-2 border-r-2 border-teal-500/40" />
 
-      {/* Top Left: Grad-CAM Risk Spectrum Indicator */}
-      {viewMode === "gradcam" && (
-        <div className="absolute top-3 left-3 hidden sm:flex items-center gap-2 rounded-xl bg-slate-950/85 px-3 py-1.5 backdrop-blur-md border border-slate-800 text-[10.5px] shadow-lg">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#10B981] shadow-[0_0_5px_#10B981]" />
-            <span className="text-slate-300 font-medium">Healthy</span>
-          </div>
-          <span className="text-slate-600">→</span>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#F59E0B] shadow-[0_0_5px_#F59E0B]" />
-            <span className="text-slate-300 font-medium">Steatosis</span>
-          </div>
-          <span className="text-slate-600">→</span>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#EF4444] shadow-[0_0_5px_#EF4444]" />
-            <span className="text-red-400 font-semibold">Cirrhosis</span>
-          </div>
-        </div>
-      )}
+      {/* Top Left Status Badge removed for clean medical viewport */}
 
-      {/* Quick View Mode Switcher (Top Right) */}
+      {/* Quick View Mode Switcher + Anatomical Probes Toggle (Top Right) */}
       {showControlsBar && (
-        <div className="absolute top-3 right-3 flex items-center gap-1 rounded-xl bg-slate-900/80 p-1 backdrop-blur-md border border-slate-700/60 shadow-lg">
+        <div className="absolute top-3 right-3 flex items-center gap-1 rounded-xl bg-slate-900/90 p-1 backdrop-blur-md border border-slate-700/70 shadow-xl z-10">
           <button
-            onClick={() => setViewMode("anatomical")}
-            title="Realistic Anatomical Organ Tissue"
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+            onClick={() => handleSetViewMode("anatomical")}
+            title="Realistic Anatomical Organ Tissue (#331613)"
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
               viewMode === "anatomical"
-                ? "bg-teal-500/20 text-teal-300 border border-teal-500/40 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-teal-500/25 text-teal-300 border border-teal-500/50 shadow-sm"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
             }`}
           >
             <Sparkle size={13} />
             <span>Anatomy</span>
           </button>
           <button
-            onClick={() => setViewMode("gradcam")}
+            onClick={() => handleSetViewMode("gradcam")}
             title="Grad-CAM AI Attention Heatmap"
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
               viewMode === "gradcam"
-                ? "bg-red-500/20 text-red-300 border border-red-500/40 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-red-500/25 text-red-300 border border-red-500/50 shadow-sm"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
             }`}
           >
             <Fire size={13} />
             <span>Grad-CAM</span>
           </button>
           <button
-            onClick={() => setViewMode("wireframe")}
+            onClick={() => handleSetViewMode("wireframe")}
             title="Cybernetic High-Density Mesh Wireframe"
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
               viewMode === "wireframe"
-                ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 shadow-sm"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
             }`}
           >
             <Cube size={13} />
             <span>Wireframe</span>
           </button>
           <button
-            onClick={() => setViewMode("xray")}
-            title="Translucent X-Ray Depth View"
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+            onClick={() => handleSetViewMode("xray")}
+            title="Translucent X-Ray Depth View (Internal Vessels Visible)"
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
               viewMode === "xray"
-                ? "bg-sky-500/20 text-sky-300 border border-sky-500/40 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-sky-500/25 text-sky-300 border border-sky-500/50 shadow-sm"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
             }`}
           >
             <Eye size={13} />
             <span>X-Ray</span>
           </button>
-        </div>
-      )}
 
-      {/* Bottom Floating Interactive Tools Toolbar (Auto-Spin Totally Removed) */}
-      {showControlsBar && (
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-2xl bg-[#090D18]/90 px-3.5 py-1.5 backdrop-blur-md border border-[#1E293B] shadow-2xl z-10">
-          {/* Markers Toggle */}
           <button
             onClick={() => setShowMarkers(!showMarkers)}
             title="Toggle Clinical Anatomical Probes"
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition border-l border-slate-700/70 ml-1 pl-2.5 ${
               showMarkers
-                ? "bg-teal-500/20 text-teal-300 border border-teal-500/30"
-                : "bg-slate-800/80 text-slate-400 hover:text-slate-200"
+                ? "bg-teal-500/25 text-teal-300 border border-teal-500/50 shadow-sm"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
             }`}
           >
-            <Crosshair size={12} />
+            <Crosshair size={13} />
             <span>Probes</span>
           </button>
-
-          {/* Wireframe Overlay Toggle */}
-          <button
-            onClick={() => setWireframeOverlay(!wireframeOverlay)}
-            title="Toggle Topographic Grid Overlay"
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
-              wireframeOverlay
-                ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
-                : "bg-slate-800/80 text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            <Cube size={12} />
-            <span>Mesh Rim</span>
-          </button>
-
-          {/* Heatmap Slider (visible when in Grad-CAM mode and not externally controlled) */}
-          {viewMode === "gradcam" && controlledHeatmap === undefined && (
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-700/60">
-              <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap">
-                Heat: {Math.round(internalHeatmap * 100)}%
-              </span>
-              <input
-                type="range"
-                min="0.0"
-                max="1.5"
-                step="0.05"
-                value={internalHeatmap}
-                onChange={(e) => setInternalHeatmap(parseFloat(e.target.value))}
-                className="w-16 h-1 cursor-pointer accent-red-500"
-              />
-            </div>
-          )}
         </div>
       )}
 
-      {/* Interaction Hint (Bottom Right) */}
-      <div className="absolute bottom-3 right-4 hidden sm:flex items-center gap-2 text-[10px] text-slate-400 bg-slate-900/70 px-2.5 py-1 rounded-lg border border-slate-800/60 pointer-events-none">
-        <span>🖱️ Drag to Rotate</span>
-        <span>•</span>
-        <span>🔍 Scroll to Zoom</span>
-      </div>
+      {/* Bottom Floating Legend Bar for Grad-CAM (visible only when not compact) */}
+      {viewMode === "gradcam" && !compact && (
+        <div className="absolute bottom-3 left-4 hidden md:flex items-center gap-3 rounded-xl bg-slate-950/85 px-3 py-1.5 backdrop-blur-md border border-slate-800 text-[10.5px] shadow-lg z-10">
+          <span className="text-slate-400 font-semibold uppercase tracking-wider text-[9px]">
+            Attention Spectrum:
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#10B981] shadow-[0_0_5px_#10B981]" />
+            <span className="text-slate-300">Healthy Tissue</span>
+          </div>
+          <span className="text-slate-600">→</span>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#F59E0B] shadow-[0_0_5px_#F59E0B]" />
+            <span className="text-slate-300">Moderate Infiltration</span>
+          </div>
+          <span className="text-slate-600">→</span>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#EF4444] shadow-[0_0_5px_#EF4444]" />
+            <span className="text-red-400 font-semibold">Cirrhosis Lesion Core</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
