@@ -11,6 +11,7 @@ interface MetricCardProps {
   tone?: "default" | "success" | "warning" | "danger";
   icon: "chart" | "brain" | "pulse" | "shield";
   delay?: number;
+  progress?: number;
 }
 
 const icons = {
