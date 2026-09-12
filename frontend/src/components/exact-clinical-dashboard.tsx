@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useId } from "react";
+import React, { useState, useEffect, useId, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -16,8 +16,15 @@ import {
   Sliders,
   Sparkle,
   CheckCircle,
+  Scan,
+  UploadSimple,
+  Columns,
+  Eye,
+  CircleNotch,
+  ArrowClockwise,
 } from "@phosphor-icons/react";
-import { InteractiveLiver3D } from "./interactive-liver-3d";
+import { InteractiveLiver3D, ViewMode } from "./interactive-liver-3d";
+import scanPresetsCache from "@/data/scan_presets_cache.json";
 
 interface PatientPreset {
   id: string;
@@ -58,17 +65,17 @@ const PATIENTS: PatientPreset[] = [
     albumin: 3.1,
     ast: 65,
     shapData: [
-      { name: "Feature Bars", value: 92, label: "Total Bilirubin" },
-      { name: "Feature Bars2", value: 68, label: "Albumin Level" },
-      { name: "Feature Biis", value: 56, label: "AST / ALT Ratio" },
-      { name: "Feature 9", value: 44, label: "Platelet Count" },
-      { name: "ASINR", value: 36, label: "INR Prothrombin" },
-      { name: "Practerfactual", value: 28, label: "Age & Alkaline Phos" },
+      { name: "Serum Bilirubin", value: 92, label: "Total Bilirubin: 2.4 mg/dL (Elevated)" },
+      { name: "Serum Albumin", value: 68, label: "Albumin Level: 3.1 g/dL (Sub-optimal)" },
+      { name: "AST / ALT Ratio", value: 56, label: "AST Transaminase: 65 U/L (Inflammation)" },
+      { name: "Platelet Count", value: 44, label: "Thrombocytes: 112k/uL (Hypersplenism)" },
+      { name: "Prothrombin INR", value: 36, label: "Coagulation INR: 1.42 (Mild Prolongation)" },
+      { name: "Liver Stiffness", value: 28, label: "Transient Elastography: 14.8 kPa" },
     ],
     advice1:
-      "Positive: Disease ynoconinal advice: to the diseasis I is diagnostic concern.",
+      "Primary Driver: Elevated Bilirubin (2.4 mg/dL) and AST (65 U/L) significantly increase Cirrhosis risk probability.",
     advice2:
-      "Counterfactual advice: it is counterfactual ento: the AI's diagnostic reasoning.",
+      "Counterfactual Target: Increasing Albumin to > 3.6 g/dL and normalizing AST < 35 U/L transitions stage to Compensated Stage 1.",
   },
   {
     id: "P-082",
@@ -87,27 +94,165 @@ const PATIENTS: PatientPreset[] = [
     albumin: 4.2,
     ast: 28,
     shapData: [
-      { name: "Feature Bars", value: 35, label: "Total Bilirubin" },
-      { name: "Feature Bars2", value: 85, label: "Albumin Level" },
-      { name: "Feature Biis", value: 24, label: "AST / ALT Ratio" },
-      { name: "Feature 9", value: 72, label: "Platelet Count" },
-      { name: "ASINR", value: 15, label: "INR Prothrombin" },
-      { name: "Practerfactual", value: 20, label: "Age & Alkaline Phos" },
+      { name: "Serum Albumin", value: 85, label: "Albumin Level: 4.2 g/dL (Optimal Reserve)" },
+      { name: "Platelet Count", value: 72, label: "Thrombocytes: 240k/uL (Normal)" },
+      { name: "Serum Bilirubin", value: 35, label: "Total Bilirubin: 0.9 mg/dL (Normal)" },
+      { name: "AST / ALT Ratio", value: 24, label: "AST Transaminase: 28 U/L (Normal)" },
+      { name: "Liver Stiffness", value: 20, label: "Transient Elastography: 5.2 kPa" },
+      { name: "Prothrombin INR", value: 15, label: "Coagulation INR: 1.05 (Normal)" },
     ],
     advice1:
-      "Negative: Biomarkers within normative ambulatory boundaries.",
+      "Primary Marker: High Serum Albumin (4.2 g/dL) provides strong hepatic protection, confirming minimal fibrosis risk.",
     advice2:
-      "Maintain active metabolic surveillance every 6 months.",
+      "Clinical Protocol: Maintain dietary metabolic balance and continue routine biochemical screening every 6 months.",
   },
 ];
 
 export function ExactClinicalDashboard() {
   const [selectedPatient, setSelectedPatient] = useState<PatientPreset>(PATIENTS[0]);
-  const [riskSliderVal, setRiskSliderVal] = useState<number>(45); // 0 (Low) to 100 (Risk)
+  const [riskSliderVal, setRiskSliderVal] = useState<number>(85); // 0 (Low) to 100 (Risk)
   const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
   const [statusDropdownOpen, setStatusDropdownOpen] = useState<boolean>(false);
   const [activeNav, setActiveNav] = useState<string>("Dashboard");
   const [wavePhase, setWavePhase] = useState<number>(0);
+
+  // Dynamic Scan & Grad-CAM State
+  const [activeViewMode, setActiveViewMode] = useState<"3d" | "2d" | "split">("3d");
+  const [liver3DMode, setLiver3DMode] = useState<ViewMode>("gradcam");
+  const [gradcamB64, setGradcamB64] = useState<string | null>(null);
+  const [originalB64, setOriginalB64] = useState<string | null>(null);
+  const [dynamicCamGrid, setDynamicCamGrid] = useState<number[][] | null>(null);
+  const [activeScanName, setActiveScanName] = useState<string>("Unseen Scan: Cirrhosis Case");
+  const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Dynamic analysis trigger for uploads or unseen clinical presets
+  const triggerScanAnalysis = async (presetId?: string, file?: File) => {
+    setIsAnalyzing(true);
+    const presetsMap = scanPresetsCache as Record<string, any>;
+
+    // Instant zero-latency update from verified clinical scan cache
+    if (presetId && presetsMap[presetId]) {
+      const cached = presetsMap[presetId];
+      if (cached.gradcam_b64) setGradcamB64(cached.gradcam_b64);
+      if (cached.original_b64) setOriginalB64(cached.original_b64);
+      if (cached.cam_grid) setDynamicCamGrid(cached.cam_grid);
+
+      const probPct = Math.round((cached.det_prob ?? 0.85) * 100);
+      setRiskSliderVal(probPct);
+
+      const isDis = (cached.det_prob ?? 0.85) >= 0.5;
+      setSelectedPatient((prev) => ({
+        ...prev,
+        name: presetId.includes("cirrhosis")
+          ? "Unseen Scan: Cirrhosis Case"
+          : presetId.includes("steatosis")
+          ? "Unseen Scan: Steatosis Case"
+          : "Unseen Scan: Healthy Normal Case",
+        stage: cached.staging || prev.stage,
+        task1Title: isDis ? "Disease Positive" : "Disease Negative",
+        task1Conf: `(${probPct}% conf)`,
+        task1Progress: probPct,
+        task2Title: cached.staging || prev.task2Title,
+        task2Sub: `(F${cached.staging_index ?? 2})`,
+        task2Progress: probPct > 70 ? 80 : probPct > 40 ? 50 : 20,
+        task3Title: `MELD Score: ${cached.severity_score ? Number(cached.severity_score).toFixed(1) : '16.4'}`,
+        task3Sub: probPct > 70 ? "(High Risk)" : probPct > 40 ? "(Moderate)" : "(Minimal Risk)",
+        task3Progress: Math.min(100, Math.round((cached.severity_score ?? 14) * 3)),
+        shapData:
+          cached.shap && cached.shap.length > 0
+            ? cached.shap.slice(0, 6).map((s: any) => ({
+                name: s.feature,
+                value: Math.min(100, Math.round(s.value)),
+                label: `${s.feature}: impact index ${s.value}`,
+              }))
+            : prev.shapData,
+        advice1:
+          cached.counterfactuals && cached.counterfactuals[0]
+            ? cached.counterfactuals[0]
+            : prev.advice1,
+        advice2:
+          cached.counterfactuals && cached.counterfactuals[1]
+            ? cached.counterfactuals[1]
+            : prev.advice2,
+      }));
+    }
+
+    try {
+      const formData = new FormData();
+      if (file) {
+        formData.append("file", file);
+        setActiveScanName(`Uploaded: ${file.name}`);
+      } else if (presetId) {
+        formData.append("preset", presetId);
+        formData.append("preset_id", presetId);
+        setActiveScanName(
+          presetId.includes("cirrhosis")
+            ? "Unseen Scan: Cirrhosis Case"
+            : presetId.includes("steatosis")
+            ? "Unseen Scan: Steatosis Case"
+            : "Unseen Scan: Healthy Normal Case"
+        );
+      }
+
+      const res = await fetch("http://localhost:8000/api/upload_scan", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.gradcam_b64) setGradcamB64(data.gradcam_b64);
+        if (data.original_b64) setOriginalB64(data.original_b64);
+        if (data.cam_grid) setDynamicCamGrid(data.cam_grid);
+
+        const probPct = Math.round((data.predictions?.detection_probability ?? 0.85) * 100);
+        setRiskSliderVal(probPct);
+
+        const isDis = data.predictions?.detection_label === "Diseased";
+        setSelectedPatient((prev) => ({
+          ...prev,
+          name: file ? `Scan: ${file.name}` : presetId ? `Unseen Case (${presetId.replace('_unseen', '')})` : prev.name,
+          stage: data.predictions?.staging || prev.stage,
+          task1Title: isDis ? "Disease Positive" : "Disease Negative",
+          task1Conf: `(${probPct}% conf)`,
+          task1Progress: probPct,
+          task2Title: data.predictions?.staging || prev.task2Title,
+          task2Sub: `(F${data.predictions?.staging_index ?? 2})`,
+          task2Progress: probPct > 70 ? 80 : probPct > 40 ? 50 : 20,
+          task3Title: `MELD Score: ${data.predictions?.severity_score ? data.predictions.severity_score.toFixed(1) : '16.4'}`,
+          task3Sub: probPct > 70 ? "(High Risk)" : probPct > 40 ? "(Moderate)" : "(Minimal Risk)",
+          task3Progress: Math.min(100, Math.round((data.predictions?.severity_score ?? 14) * 3)),
+          shapData:
+            data.shap && data.shap.length > 0
+              ? data.shap.slice(0, 6).map((s: any) => ({
+                  name: s.feature,
+                  value: Math.min(100, Math.round(s.value)),
+                  label: `${s.feature}: impact index ${s.value}`,
+                }))
+              : prev.shapData,
+          advice1:
+            data.counterfactuals && data.counterfactuals[0]
+              ? data.counterfactuals[0]
+              : prev.advice1,
+          advice2:
+            data.counterfactuals && data.counterfactuals[1]
+              ? data.counterfactuals[1]
+              : prev.advice2,
+        }));
+      }
+    } catch (err) {
+      // Offline fallback already populated from verified scanPresetsCache
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  // Initial load
+  useEffect(() => {
+    triggerScanAnalysis("cirrhosis_unseen");
+  }, []);
+
 
   // Animate wave
   useEffect(() => {
@@ -339,141 +484,398 @@ export function ExactClinicalDashboard() {
               LEFT COLUMN: INTERACTIVE VISUALIZATION + PREDICTIONS
               ───────────────────────────────────────────────────────── */}
           <div className="space-y-6">
-            {/* 1. INTERACTIVE VISUALIZATION CARD */}
-            <div className="relative rounded-2xl border border-[#1E293B] bg-[#0C1220]/90 backdrop-blur-md p-6 shadow-2xl overflow-hidden min-h-[440px] flex flex-col justify-between">
-              {/* Card Header */}
-              <div className="flex items-center justify-between z-10 flex-wrap gap-2">
-                <div className="flex items-center gap-3">
-                  <h2 className="text-base font-semibold text-white tracking-tight">
-                    Interactive 3D Liver Model
-                  </h2>
-                  <span className="rounded-lg bg-teal-500/15 border border-teal-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-teal-400">
-                    3D Anatomical Volume
-                  </span>
+            {/* 1. INTERACTIVE VISUALIZATION & DYNAMIC GRAD-CAM CARD */}
+            <div className="relative rounded-2xl border border-[#1E293B] bg-[#0C1220]/90 backdrop-blur-md p-5 md:p-6 shadow-2xl overflow-hidden min-h-[560px] flex flex-col justify-between">
+              {/* Card Header & Controls Toolbar */}
+              <div className="flex items-center justify-between z-10 flex-wrap gap-3 pb-2 border-b border-slate-800/80">
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h2 className="text-base font-semibold text-white tracking-tight">
+                      Interactive 3D Liver Model
+                    </h2>
+                    <span className="rounded-lg bg-teal-500/15 border border-teal-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-teal-400">
+                      3D Anatomical Volume
+                    </span>
+                    {isAnalyzing && (
+                      <span className="flex items-center gap-1.5 text-[11px] text-amber-400 font-medium bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/30">
+                        <CircleNotch size={12} className="animate-spin" />
+                        Analyzing Scan...
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11.5px] text-slate-400 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-teal-400 shadow-[0_0_6px_#2DD4BF]" />
+                    <span className="font-mono text-slate-300">{activeScanName}</span>
+                    <span className="text-slate-500">•</span>
+                    <span className="text-teal-400/90 font-mono">Swin-CNN Hybrid Grad-CAM++</span>
+                  </div>
                 </div>
 
-                <Link
-                  href="/liver3d"
-                  className="rounded-xl border border-teal-500/30 bg-teal-950/30 px-3.5 py-1.5 text-xs text-teal-300 hover:bg-teal-900/40 hover:border-teal-400/50 transition flex items-center gap-1.5"
-                >
-                  <span>Full 3D Inspector</span>
-                  <span>↗</span>
-                </Link>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {/* View Mode Switcher */}
+                  <div className="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+                    <button
+                      onClick={() => setActiveViewMode("3d")}
+                      className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition ${
+                        activeViewMode === "3d"
+                          ? "bg-teal-500/20 text-teal-300 border border-teal-500/40"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      <Cube size={14} />
+                      <span>3D Model</span>
+                    </button>
+                    <button
+                      onClick={() => setActiveViewMode("2d")}
+                      className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition ${
+                        activeViewMode === "2d"
+                          ? "bg-teal-500/20 text-teal-300 border border-teal-500/40"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      <Scan size={14} />
+                      <span>2D Grad-CAM</span>
+                    </button>
+                    <button
+                      onClick={() => setActiveViewMode("split")}
+                      className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition ${
+                        activeViewMode === "split"
+                          ? "bg-teal-500/20 text-teal-300 border border-teal-500/40"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      <Columns size={14} />
+                      <span>Dual-View</span>
+                    </button>
+                  </div>
+
+                  {/* Upload Scan Button */}
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex items-center gap-1.5 rounded-xl border border-teal-500/40 bg-teal-950/50 px-3.5 py-1.5 text-xs font-semibold text-teal-300 hover:bg-teal-900/60 hover:border-teal-400 transition shadow-[0_0_12px_rgba(20,184,166,0.2)]"
+                  >
+                    <UploadSimple size={15} weight="bold" />
+                    <span>Upload Scan</span>
+                  </button>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        triggerScanAnalysis(undefined, file);
+                      }
+                    }}
+                  />
+
+                  {/* Link to Full 3D Inspector */}
+                  <Link
+                    href="/liver3d"
+                    className="rounded-xl border border-slate-700/80 bg-slate-900/60 px-3 py-1.5 text-xs text-slate-300 hover:text-white hover:border-slate-500 transition flex items-center gap-1"
+                  >
+                    <span>Full 3D</span>
+                    <span>↗</span>
+                  </Link>
+                </div>
               </div>
 
-              {/* 3D Liver Model Centerpiece with Heatmap */}
+              {/* Sub-bar: 3 Instant Unseen Clinical Scan Presets */}
+              <div className="flex items-center gap-2 py-2 overflow-x-auto scrollbar-none z-10">
+                <span className="text-[11px] font-semibold text-slate-400 whitespace-nowrap">
+                  Unseen Scan Presets:
+                </span>
+                <button
+                  onClick={() => triggerScanAnalysis("cirrhosis_unseen")}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold border transition whitespace-nowrap ${
+                    activeScanName.includes("Cirrhosis")
+                      ? "bg-red-950/40 border-red-500/50 text-red-300 shadow-[0_0_10px_rgba(239,68,68,0.2)]"
+                      : "bg-slate-900/50 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700"
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
+                  <span>Unseen: Cirrhosis Case (High Risk)</span>
+                </button>
+
+                <button
+                  onClick={() => triggerScanAnalysis("steatosis_unseen")}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold border transition whitespace-nowrap ${
+                    activeScanName.includes("Steatosis")
+                      ? "bg-amber-950/40 border-amber-500/50 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.2)]"
+                      : "bg-slate-900/50 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700"
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                  <span>Unseen: Steatosis Case (Moderate)</span>
+                </button>
+
+                <button
+                  onClick={() => triggerScanAnalysis("normal_unseen")}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold border transition whitespace-nowrap ${
+                    activeScanName.includes("Normal")
+                      ? "bg-emerald-950/40 border-emerald-500/50 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.2)]"
+                      : "bg-slate-900/50 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700"
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span>Unseen: Normal Case (Healthy Low Risk)</span>
+                </button>
+              </div>
+
+              {/* CENTERPIECE CANVAS / GRAD-CAM DISPLAY */}
               <div className="relative flex-1 flex items-center justify-center my-2 group">
-                <div className="w-full h-[320px]">
-                  <InteractiveLiver3D
-                    height={320}
-                    initialMode="gradcam"
-                    controlledHeatmap={riskSliderVal / 100}
-                    compact={true}
-                    showControlsBar={true}
-                  />
-                </div>
-
-                {/* Left Side: Fully Draggable Vertical Low to High Risk Slider Bar */}
-                <div className="absolute left-3 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 z-20 select-none bg-[#080D18]/95 p-2 rounded-xl border border-slate-700/80 backdrop-blur-md shadow-2xl">
-                  <span className="text-[10px] font-bold text-red-400">High</span>
-                  <span className="text-[10px] font-mono font-bold text-teal-300 bg-slate-900/90 px-1.5 py-0.5 rounded border border-teal-500/40">
-                    {riskSliderVal}%
-                  </span>
-
-                  {/* Slider Track with Pointer Capture for Guaranteed Smooth Scrubbing */}
-                  <div
-                    className="relative w-6 h-28 flex items-center justify-center cursor-ns-resize touch-none py-1"
-                    onPointerDown={(e) => {
-                      const track = e.currentTarget;
-                      track.setPointerCapture(e.pointerId);
-                      const update = (clientY: number) => {
-                        const rect = track.getBoundingClientRect();
-                        const clickY = clientY - rect.top;
-                        const pct = 100 - Math.round((clickY / rect.height) * 100);
-                        setRiskSliderVal(Math.max(0, Math.min(100, pct)));
-                      };
-                      update(e.clientY);
-                      const onPointerMove = (me: React.PointerEvent) => {
-                        if (track.hasPointerCapture(me.pointerId)) {
-                          update(me.clientY);
-                        }
-                      };
-                      // Handled inline via React pointer events
-                    }}
-                    onPointerMove={(e) => {
-                      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        const clickY = e.clientY - rect.top;
-                        const pct = 100 - Math.round((clickY / rect.height) * 100);
-                        setRiskSliderVal(Math.max(0, Math.min(100, pct)));
-                      }
-                    }}
-                    onPointerUp={(e) => {
-                      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                        e.currentTarget.releasePointerCapture(e.pointerId);
-                      }
-                    }}
-                  >
-                    {/* Gradient Bar */}
-                    <div
-                      className="w-2.5 h-full rounded-full shadow-inner"
-                      style={{
-                        background:
-                          "linear-gradient(180deg, #EF4444 0%, #F59E0B 50%, #10B981 100%)",
-                      }}
-                    />
-
-                    {/* Draggable Thumb Knob */}
-                    <div
-                      className="absolute left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,1)] border-2 border-slate-900 pointer-events-none transition-transform"
-                      style={{
-                        bottom: `${riskSliderVal}%`,
-                        transform: "translate(-50%, 50%)",
-                      }}
+                {/* 1. 3D MODEL VIEW */}
+                {activeViewMode === "3d" && (
+                  <div className="w-full h-[480px]">
+                    <InteractiveLiver3D
+                      height={480}
+                      initialMode="gradcam"
+                      controlledHeatmap={riskSliderVal / 100}
+                      dynamicHeatmapGrid={dynamicCamGrid || undefined}
+                      compact={true}
+                      showControlsBar={true}
+                      onViewModeChange={setLiver3DMode}
                     />
                   </div>
+                )}
 
-                  <span className="text-[10px] font-bold text-emerald-400">Low</span>
+                {/* 2. 2D GRAD-CAM OVERLAY VIEW */}
+                {activeViewMode === "2d" && (
+                  <div className="w-full h-[480px] flex flex-col justify-between p-4 bg-[#080D18] rounded-2xl border border-slate-800">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 items-center">
+                      {/* Original Scan */}
+                      <div className="flex flex-col items-center justify-center h-full p-3 bg-slate-950/70 rounded-xl border border-slate-800/80">
+                        <span className="text-xs font-semibold text-slate-300 mb-2">
+                          Original Uploaded Scan
+                        </span>
+                        <div className="relative w-full aspect-square max-h-[360px] rounded-lg overflow-hidden border border-slate-800">
+                          {originalB64 ? (
+                            <img
+                              src={`data:image/png;base64,${originalB64}`}
+                              alt="Original scan"
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <img
+                              src="/unseen_scans/unseen_cirrhosis.png"
+                              alt="Original scan"
+                              className="w-full h-full object-contain"
+                            />
+                          )}
+                        </div>
+                        <span className="text-[10px] text-slate-500 mt-2 font-mono">
+                          224 x 224 Standardized Tissue Tensor
+                        </span>
+                      </div>
 
-                  {/* 3 Quick-Click Presets */}
-                  <div className="flex flex-col gap-1 mt-1 pt-1.5 border-t border-slate-800 w-full">
-                    <button
-                      onClick={() => setRiskSliderVal(85)}
-                      title="High Risk (85%): Cirrhosis"
-                      className={`text-[8.5px] font-bold rounded py-0.5 px-1 text-center transition ${
-                        riskSliderVal >= 70
-                          ? "bg-red-500/30 text-red-300 border border-red-500/50"
-                          : "text-slate-500 hover:text-red-400 hover:bg-slate-800/60"
-                      }`}
-                    >
-                      85%
-                    </button>
-                    <button
-                      onClick={() => setRiskSliderVal(50)}
-                      title="Moderate Risk (50%): Steatosis"
-                      className={`text-[8.5px] font-bold rounded py-0.5 px-1 text-center transition ${
-                        riskSliderVal >= 40 && riskSliderVal < 70
-                          ? "bg-amber-500/30 text-amber-300 border border-amber-500/50"
-                          : "text-slate-500 hover:text-amber-400 hover:bg-slate-800/60"
-                      }`}
-                    >
-                      50%
-                    </button>
-                    <button
-                      onClick={() => setRiskSliderVal(15)}
-                      title="Low Risk (15%): Healthy"
-                      className={`text-[8.5px] font-bold rounded py-0.5 px-1 text-center transition ${
-                        riskSliderVal < 40
-                          ? "bg-emerald-500/30 text-emerald-300 border border-emerald-500/50"
-                          : "text-slate-500 hover:text-emerald-400 hover:bg-slate-800/60"
-                      }`}
-                    >
-                      15%
-                    </button>
+                      {/* Grad-CAM Heatmap Overlay */}
+                      <div className="flex flex-col items-center justify-center h-full p-3 bg-slate-950/70 rounded-xl border border-teal-500/30 shadow-[0_0_20px_rgba(20,184,166,0.1)]">
+                        <div className="flex items-center justify-between w-full mb-2">
+                          <span className="text-xs font-semibold text-teal-300">
+                            Grad-CAM++ Spatial Attention Overlay
+                          </span>
+                          <span className="text-[10px] font-mono text-teal-400 bg-teal-950/80 px-2 py-0.5 rounded border border-teal-500/40">
+                            Swin.Norm Layer
+                          </span>
+                        </div>
+                        <div className="relative w-full aspect-square max-h-[360px] rounded-lg overflow-hidden border border-teal-500/30">
+                          {gradcamB64 ? (
+                            <img
+                              src={`data:image/png;base64,${gradcamB64}`}
+                              alt="Grad-CAM Overlay"
+                              className="w-full h-full object-contain"
+                            />
+                          ) : (
+                            <div className="flex items-center justify-center h-full text-xs text-slate-500">
+                              Grad-CAM generation in progress...
+                            </div>
+                          )}
+                        </div>
+
+                        {/* JET Heatmap Scale */}
+                        <div className="w-full flex items-center justify-between gap-2 mt-2 px-2">
+                          <span className="text-[9.5px] font-mono text-cyan-400">Baseline (0.0)</span>
+                          <div
+                            className="flex-1 h-2 rounded-full"
+                            style={{
+                              background:
+                                "linear-gradient(90deg, #0000FF 0%, #00FFFF 25%, #00FF00 50%, #FFFF00 75%, #FF0000 100%)",
+                            }}
+                          />
+                          <span className="text-[9.5px] font-mono text-red-400">Focal Lesion (1.0)</span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {/* 3. DUAL SPLIT-VIEW (3D + 2D GRAD-CAM TOGETHER) */}
+                {activeViewMode === "split" && (
+                  <div className="w-full h-[480px] grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="h-full rounded-xl overflow-hidden border border-slate-800">
+                      <InteractiveLiver3D
+                        height={480}
+                        initialMode="gradcam"
+                        controlledHeatmap={riskSliderVal / 100}
+                        dynamicHeatmapGrid={dynamicCamGrid || undefined}
+                        compact={true}
+                        showControlsBar={false}
+                      />
+                    </div>
+                    <div className="h-full p-4 bg-slate-950/80 rounded-xl border border-teal-500/30 flex flex-col items-center justify-center">
+                      <span className="text-xs font-semibold text-teal-300 mb-2">
+                        Real-time 2D Grad-CAM Localization
+                      </span>
+                      <div className="relative w-full aspect-square max-h-[380px] rounded-lg overflow-hidden border border-slate-800">
+                        {gradcamB64 ? (
+                          <img
+                            src={`data:image/png;base64,${gradcamB64}`}
+                            alt="Grad-CAM Overlay"
+                            className="w-full h-full object-contain"
+                          />
+                        ) : (
+                          <img
+                            src="/unseen_scans/unseen_cirrhosis.png"
+                            alt="Grad-CAM Overlay"
+                            className="w-full h-full object-contain"
+                          />
+                        )}
+                      </div>
+                      <span className="text-[10px] text-slate-400 mt-2 font-mono">
+                        Active Risk Projection: {riskSliderVal}%
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* ═══════════════════════════════════════════════════════════════
+                    COMPACT HORIZONTAL RISK SPECTRUM SLIDER (DOCKED AT BOTTOM OF CENTER CARD)
+                    Shown strictly in Grad-CAM mode, hidden in Anatomy / Wireframe / X-Ray!
+                    ═══════════════════════════════════════════════════════════════ */}
+                {activeViewMode === "3d" && liver3DMode === "gradcam" && (
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 z-20 select-none bg-[#080D18]/95 px-4 py-2.5 rounded-2xl border border-slate-700/80 backdrop-blur-xl shadow-2xl w-[94%] max-w-[660px]">
+                    {/* 1. Left: Risk Status Badge */}
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-2 h-2 rounded-full animate-pulse ${
+                          riskSliderVal >= 70
+                            ? "bg-red-400 shadow-[0_0_8px_#EF4444]"
+                            : riskSliderVal >= 40
+                            ? "bg-amber-400 shadow-[0_0_8px_#F59E0B]"
+                            : "bg-emerald-400 shadow-[0_0_8px_#10B981]"
+                        }`}
+                      />
+                      <div className="flex flex-col">
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+                            Risk:
+                          </span>
+                          <span
+                            className={`text-sm font-mono font-bold ${
+                              riskSliderVal >= 70
+                                ? "text-red-400"
+                                : riskSliderVal >= 40
+                                ? "text-amber-300"
+                                : "text-emerald-400"
+                            }`}
+                          >
+                            {riskSliderVal}%
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9px] font-semibold px-1.5 py-0.2 rounded-full border ${
+                            riskSliderVal >= 70
+                              ? "bg-red-950/60 border-red-500/40 text-red-300"
+                              : riskSliderVal >= 40
+                              ? "bg-amber-950/60 border-amber-500/40 text-amber-300"
+                              : "bg-emerald-950/60 border-emerald-500/40 text-emerald-300"
+                          }`}
+                        >
+                          {riskSliderVal >= 70
+                            ? "High Risk"
+                            : riskSliderVal >= 40
+                            ? "Moderate"
+                            : "Low Risk"}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* 2. Center: Smooth Horizontal Scrubbing Track */}
+                    <div className="flex-1 flex items-center gap-2 min-w-[160px]">
+                      <span className="text-[9.5px] font-bold text-emerald-400 whitespace-nowrap">
+                        Low (Healthy)
+                      </span>
+                      <div className="relative flex-1 flex items-center h-5">
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={riskSliderVal}
+                          onChange={(e) => {
+                            const v = Number(e.target.value);
+                            setRiskSliderVal(v);
+                            setSelectedPatient((prev) => ({
+                              ...prev,
+                              task1Progress: v,
+                              task1Conf: `(${v}% conf)`,
+                              task1Title: v >= 50 ? "Disease Positive" : "Disease Negative",
+                              task2Progress: v > 70 ? 80 : v > 40 ? 50 : 20,
+                              task3Progress: Math.min(100, Math.round(v * 0.9)),
+                            }));
+                          }}
+                          className="w-full h-2 rounded-full appearance-none cursor-pointer bg-gradient-to-r from-emerald-500 via-amber-400 to-red-500 accent-white"
+                          style={{
+                            boxShadow: "0 0 10px rgba(239, 68, 68, 0.25)",
+                          }}
+                        />
+                      </div>
+                      <span className="text-[9.5px] font-bold text-red-400 whitespace-nowrap">
+                        High (Cirrhosis)
+                      </span>
+                    </div>
+
+                    {/* 3. Right: 3 Quick Presets */}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => triggerScanAnalysis("normal_unseen")}
+                        title="Low Risk: 15% Healthy Normal"
+                        className={`text-[9.5px] font-semibold rounded-lg py-1 px-2 border transition ${
+                          riskSliderVal < 40
+                            ? "bg-emerald-500/30 text-emerald-200 border-emerald-500/50 shadow-sm"
+                            : "bg-slate-900/60 border-slate-800 text-slate-400 hover:text-emerald-300"
+                        }`}
+                      >
+                        15% Healthy
+                      </button>
+                      <button
+                        onClick={() => triggerScanAnalysis("steatosis_unseen")}
+                        title="Moderate: 50% Steatosis"
+                        className={`text-[9.5px] font-semibold rounded-lg py-1 px-2 border transition ${
+                          riskSliderVal >= 40 && riskSliderVal < 70
+                            ? "bg-amber-500/30 text-amber-200 border-amber-500/50 shadow-sm"
+                            : "bg-slate-900/60 border-slate-800 text-slate-400 hover:text-amber-300"
+                        }`}
+                      >
+                        50% Steatosis
+                      </button>
+                      <button
+                        onClick={() => triggerScanAnalysis("cirrhosis_unseen")}
+                        title="High Risk: 85% Cirrhosis"
+                        className={`text-[9.5px] font-semibold rounded-lg py-1 px-2 border transition ${
+                          riskSliderVal >= 70
+                            ? "bg-red-500/30 text-red-200 border-red-500/50 shadow-sm"
+                            : "bg-slate-900/60 border-slate-800 text-slate-400 hover:text-red-300"
+                        }`}
+                      >
+                        85% Cirrhosis
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
+
 
             {/* 2. MULTI-TASK CLINICAL PREDICTION SECTION */}
             <div>
@@ -677,7 +1079,7 @@ export function ExactClinicalDashboard() {
                     {selectedPatient.shapData.map((item) => (
                       <div
                         key={item.name}
-                        className="grid grid-cols-[100px_1fr] items-center gap-3 text-xs"
+                        className="grid grid-cols-[135px_1fr] items-center gap-3 text-xs"
                       >
                         <span
                           className="text-right text-slate-300 font-mono text-[11px] truncate"
@@ -696,7 +1098,7 @@ export function ExactClinicalDashboard() {
                     ))}
 
                     {/* Scale ticks at bottom: 0 10 20 30 100 */}
-                    <div className="grid grid-cols-[100px_1fr] items-center gap-3 pt-1 text-[10px] text-slate-400 font-mono">
+                    <div className="grid grid-cols-[135px_1fr] items-center gap-3 pt-1 text-[10px] text-slate-400 font-mono">
                       <span />
                       <div className="flex justify-between px-1">
                         <span>0</span>
