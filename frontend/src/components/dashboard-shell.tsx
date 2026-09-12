@@ -65,22 +65,10 @@ export function DashboardShell({
       active: pathname.startsWith("/batch"),
     },
     {
-      label: "Architecture",
-      href: "/architecture",
-      icon: TreeStructure,
-      active: pathname.startsWith("/architecture"),
-    },
-    {
       label: "Performance",
       href: "/performance",
       icon: ChartPieSlice,
       active: pathname.startsWith("/performance"),
-    },
-    {
-      label: "Playground",
-      href: "/playground",
-      icon: TerminalWindow,
-      active: pathname.startsWith("/playground"),
     },
   ];
 

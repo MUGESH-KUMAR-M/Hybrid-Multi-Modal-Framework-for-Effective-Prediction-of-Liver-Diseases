@@ -246,21 +246,7 @@ export function ExactClinicalDashboard() {
               <span>Patient Batch</span>
             </Link>
 
-            {/* 4. Architecture */}
-            <Link
-              href="/architecture"
-              onClick={() => setActiveNav("Architecture")}
-              className={`flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                activeNav === "Architecture"
-                  ? "bg-teal-950/40 border border-teal-500/40 text-teal-300"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/40"
-              }`}
-            >
-              <TreeStructure size={20} className="text-slate-400" />
-              <span>Architecture</span>
-            </Link>
-
-            {/* 5. Performance */}
+            {/* 4. Performance */}
             <Link
               href="/performance"
               onClick={() => setActiveNav("Performance")}
@@ -272,20 +258,6 @@ export function ExactClinicalDashboard() {
             >
               <ChartPieSlice size={20} className="text-slate-400" />
               <span>Performance</span>
-            </Link>
-
-            {/* 6. Playground */}
-            <Link
-              href="/playground"
-              onClick={() => setActiveNav("Playground")}
-              className={`flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                activeNav === "Playground"
-                  ? "bg-teal-950/40 border border-teal-500/40 text-teal-300"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/40"
-              }`}
-            >
-              <TerminalWindow size={20} className="text-slate-400" />
-              <span>Playground</span>
             </Link>
           </nav>
         </div>
