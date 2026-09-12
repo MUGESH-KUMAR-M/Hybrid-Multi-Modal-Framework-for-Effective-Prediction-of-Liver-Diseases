@@ -14,6 +14,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, Environment, Float, Html, MeshDistortMaterial } from "@react-three/drei";
 import * as THREE from "three";
+import { DashboardShell } from "@/components/dashboard-shell";
 
 /* ═══════════════════════════════════════════════════════════════════
    REALISTIC LIVER GEOMETRY — Multi-lobe anatomical shape
@@ -181,30 +182,32 @@ function LiverModel({ heatmapIntensity }: { heatmapIntensity: number }) {
 
       const heat = Math.min(1, (hotspot1 + hotspot2) * heatmapIntensity);
 
-      // Liver base color: dark reddish-brown
-      const baseR = 0.55;
-      const baseG = 0.18;
-      const baseB = 0.15;
-
-      // Heatmap: red-brown → orange → yellow-white (hot)
-      let r, g, b;
-      if (heat < 0.3) {
-        // Base liver color
-        r = baseR + heat * 0.5;
-        g = baseG + heat * 0.1;
-        b = baseB - heat * 0.05;
-      } else if (heat < 0.6) {
-        // Orange-ish
-        const t = (heat - 0.3) / 0.3;
-        r = 0.7 + t * 0.25;
-        g = 0.21 + t * 0.35;
-        b = 0.1 - t * 0.05;
+      // Cybernetic clinical palette matching screenshot
+      let r = 0.05, g = 0.25, b = 0.65; // Base cyan/royal blue
+      if (heat < 0.25) {
+        // Cool blue to cyan margins
+        const t = heat / 0.25;
+        r = 0.05 * (1 - t) + 0.06 * t;
+        g = 0.25 * (1 - t) + 0.65 * t;
+        b = 0.65 * (1 - t) + 0.85 * t;
+      } else if (heat < 0.55) {
+        // Cyan to emerald green diffusion
+        const t = (heat - 0.25) / 0.3;
+        r = 0.06 * (1 - t) + 0.1 * t;
+        g = 0.65 * (1 - t) + 0.85 * t;
+        b = 0.85 * (1 - t) + 0.3 * t;
+      } else if (heat < 0.8) {
+        // Emerald to warm yellow/amber
+        const t = (heat - 0.55) / 0.25;
+        r = 0.1 * (1 - t) + 0.95 * t;
+        g = 0.85 * (1 - t) + 0.75 * t;
+        b = 0.3 * (1 - t) + 0.05 * t;
       } else {
-        // Hot yellow-white
-        const t = (heat - 0.6) / 0.4;
-        r = 0.95 + t * 0.05;
-        g = 0.56 + t * 0.35;
-        b = 0.05 + t * 0.2;
+        // High risk fiery red hotspots
+        const t = (heat - 0.8) / 0.2;
+        r = 0.95 * (1 - t) + 1.0 * t;
+        g = 0.75 * (1 - t) + 0.15 * t;
+        b = 0.05 * (1 - t) + 0.05 * t;
       }
 
       colorsArray[i * 3] = r;
@@ -438,36 +441,10 @@ export default function Liver3DPage() {
   const [showVessels, setShowVessels] = useState(true);
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Nav */}
-      <nav className="sticky top-0 z-50 border-b border-border bg-background/70 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-3 text-muted transition-colors hover:text-foreground">
-            <ArrowLeft size={16} />
-            <Heartbeat size={20} weight="duotone" className="text-accent" />
-            <span className="text-sm font-semibold">CMCHT-XAI</span>
-          </Link>
-          <div className="flex items-center gap-4 text-[13px]">
-            <Link href="/dashboard" className="text-muted hover:text-foreground transition-colors">Dashboard</Link>
-            <Link href="/performance" className="text-muted hover:text-foreground transition-colors">Performance</Link>
-          </div>
-        </div>
-      </nav>
-
-      <div className="mx-auto max-w-6xl px-6 py-8">
-        {/* Header */}
-        <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-muted text-accent">
-              <Cube size={20} weight="duotone" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight md:text-3xl">3D Liver Visualization</h1>
-              <p className="mt-1 text-[13px] text-muted">Anatomical liver model with Grad-CAM attention heatmap overlay</p>
-            </div>
-          </div>
-        </motion.div>
-
+    <DashboardShell
+      pageTitle="3D Liver Model"
+      subtitle="Interactive anatomical liver model with Grad-CAM attention heatmap overlay and tissue probing"
+    >
         <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
           {/* 3D Canvas */}
           <motion.div
@@ -626,7 +603,6 @@ export default function Liver3DPage() {
             </div>
           </div>
         </div>
-      </div>
-    </div>
+    </DashboardShell>
   );
 }

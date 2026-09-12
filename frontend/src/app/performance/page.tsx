@@ -10,6 +10,7 @@ import {
   TrendUp,
 } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
+import { DashboardShell } from "@/components/dashboard-shell";
 import {
   BarChart,
   Bar,
@@ -87,41 +88,11 @@ export default function PerformancePage() {
   const maxCM = Math.max(...CONFUSION_MATRIX.flat());
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Nav */}
-      <nav className="sticky top-0 z-50 border-b border-border bg-background/70 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-3 text-muted transition-colors hover:text-foreground">
-            <ArrowLeft size={16} />
-            <Heartbeat size={20} weight="duotone" className="text-accent" />
-            <span className="text-sm font-semibold">CMCHT-XAI</span>
-          </Link>
-          <div className="flex items-center gap-4 text-[13px]">
-            <Link href="/dashboard" className="text-muted hover:text-foreground transition-colors">Dashboard</Link>
-            <Link href="/training" className="text-muted hover:text-foreground transition-colors">Training</Link>
-            <Link href="/architecture" className="text-muted hover:text-foreground transition-colors">Architecture</Link>
-          </div>
-        </div>
-      </nav>
-
-      <div className="mx-auto max-w-6xl px-6 py-12">
-        {/* Header */}
-        <motion.div
-          initial={reduce ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-12"
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-muted text-accent">
-              <ChartLineUp size={20} weight="duotone" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Model Performance</h1>
-              <p className="mt-1 text-[13px] text-muted">Evaluation metrics, ablation study, and cross-validation results</p>
-            </div>
-          </div>
-        </motion.div>
+    <DashboardShell
+      pageTitle="Performance"
+      subtitle="Multi-task clinical evaluation metrics, 5-fold cross-validation, and ablation benchmarks"
+    >
+      <div className="max-w-6xl mx-auto space-y-8">
 
         {/* ── Ablation Bar Chart ───────────────────── */}
         <motion.section
@@ -296,6 +267,6 @@ export default function PerformancePage() {
           </div>
         </motion.section>
       </div>
-    </div>
+    </DashboardShell>
   );
 }
