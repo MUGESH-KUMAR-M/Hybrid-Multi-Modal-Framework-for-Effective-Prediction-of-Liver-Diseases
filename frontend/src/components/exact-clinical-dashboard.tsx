@@ -6,9 +6,8 @@ import Image from "next/image";
 import {
   SquaresFour,
   Users,
-  TreeStructure,
+  Cube,
   ChartPieSlice,
-  TerminalWindow,
   Gear,
   Bell,
   CaretDown,
@@ -18,6 +17,7 @@ import {
   Sparkle,
   CheckCircle,
 } from "@phosphor-icons/react";
+import { InteractiveLiver3D } from "./interactive-liver-3d";
 
 interface PatientPreset {
   id: string;
@@ -219,16 +219,11 @@ export function ExactClinicalDashboard() {
                   : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/40"
               }`}
             >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                className="h-5 w-5 text-slate-400"
-              >
-                <path d="M4 11C4 7 8 5 13 5C18 5 20 8 20 12C20 16 16 19 11 19C7 19 4 15 4 11Z" />
-                <path d="M10 7C10 11 13 14 17 15" strokeDasharray="1.5 1.5" />
-              </svg>
+              <Cube
+                size={20}
+                weight={activeNav === "3D Liver Model" ? "fill" : "regular"}
+                className={activeNav === "3D Liver Model" ? "text-teal-400" : "text-slate-400"}
+              />
               <span>3D Liver Model</span>
             </Link>
 
@@ -347,99 +342,135 @@ export function ExactClinicalDashboard() {
             {/* 1. INTERACTIVE VISUALIZATION CARD */}
             <div className="relative rounded-2xl border border-[#1E293B] bg-[#0C1220]/90 backdrop-blur-md p-6 shadow-2xl overflow-hidden min-h-[440px] flex flex-col justify-between">
               {/* Card Header */}
-              <div className="flex items-center justify-between z-10">
-                <h2 className="text-base font-medium text-white tracking-tight">
-                  Interactive Visualization
-                </h2>
-                <button
-                  onClick={() => alert("Model View: 3D Multi-modal Grad-CAM Volume is active.")}
-                  className="rounded-xl border border-[#1E293B] bg-[#10182A] px-3.5 py-1.5 text-xs text-slate-300 hover:border-slate-600 transition"
+              <div className="flex items-center justify-between z-10 flex-wrap gap-2">
+                <div className="flex items-center gap-3">
+                  <h2 className="text-base font-semibold text-white tracking-tight">
+                    Interactive 3D Liver Model
+                  </h2>
+                  <span className="rounded-lg bg-teal-500/15 border border-teal-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-teal-400">
+                    3D Anatomical Volume
+                  </span>
+                </div>
+
+                <Link
+                  href="/liver3d"
+                  className="rounded-xl border border-teal-500/30 bg-teal-950/30 px-3.5 py-1.5 text-xs text-teal-300 hover:bg-teal-900/40 hover:border-teal-400/50 transition flex items-center gap-1.5"
                 >
-                  Interactive visuiaotion
-                </button>
+                  <span>Full 3D Inspector</span>
+                  <span>↗</span>
+                </Link>
               </div>
 
               {/* 3D Liver Model Centerpiece with Heatmap */}
               <div className="relative flex-1 flex items-center justify-center my-2 group">
-                <div className="relative w-full max-w-[480px] h-[300px] flex items-center justify-center">
-                  <Image
-                    src="/liver_3d_model.jpg"
-                    alt="3D Liver Anatomical Model with Grad-CAM Heatmap"
-                    width={480}
-                    height={300}
-                    className="object-contain filter drop-shadow-[0_0_35px_rgba(20,184,166,0.35)] transition-transform duration-500 group-hover:scale-105"
-                    priority
+                <div className="w-full h-[320px]">
+                  <InteractiveLiver3D
+                    height={320}
+                    initialMode="gradcam"
+                    controlledHeatmap={riskSliderVal / 100}
+                    compact={true}
+                    showControlsBar={true}
                   />
-
-                  {/* Interactive Hotspot 1: High Risk Lobe */}
-                  <div className="absolute top-[28%] left-[34%] group/hotspot cursor-pointer">
-                    <div className="relative flex h-6 w-6 items-center justify-center">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-60" />
-                      <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500 shadow-[0_0_10px_#EF4444]" />
-                    </div>
-                    {/* Tooltip */}
-                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover/hotspot:block w-48 p-2 rounded-lg bg-slate-900/95 border border-red-500/40 text-[11px] text-slate-200 shadow-xl z-20 pointer-events-none">
-                      <span className="font-semibold text-red-400">Right Lobe Hotspot</span>
-                      <p className="text-[10px] text-slate-300 mt-0.5">
-                        Grad-CAM Peak: 98.4% Cirrhosis Activation
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Interactive Hotspot 2: Lower Hotspot */}
-                  <div className="absolute bottom-[35%] left-[42%] group/hotspot cursor-pointer">
-                    <div className="relative flex h-6 w-6 items-center justify-center">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-50" />
-                      <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-400 shadow-[0_0_10px_#F59E0B]" />
-                    </div>
-                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden group-hover/hotspot:block w-48 p-2 rounded-lg bg-slate-900/95 border border-amber-500/40 text-[11px] text-slate-200 shadow-xl z-20 pointer-events-none">
-                      <span className="font-semibold text-amber-400">Intermediate Focal</span>
-                      <p className="text-[10px] text-slate-300 mt-0.5">
-                        Grad-CAM Weight: 64.7% Tissue Degeneration
-                      </p>
-                    </div>
-                  </div>
                 </div>
 
-                {/* Left Side: Vertical Risk Slider Bar */}
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 z-10 select-none">
-                  <span className="text-[11.5px] font-medium text-slate-300">Risk</span>
+                {/* Left Side: Fully Draggable Vertical Low to High Risk Slider Bar */}
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 z-20 select-none bg-[#080D18]/95 p-2 rounded-xl border border-slate-700/80 backdrop-blur-md shadow-2xl">
+                  <span className="text-[10px] font-bold text-red-400">High</span>
+                  <span className="text-[10px] font-mono font-bold text-teal-300 bg-slate-900/90 px-1.5 py-0.5 rounded border border-teal-500/40">
+                    {riskSliderVal}%
+                  </span>
+
+                  {/* Slider Track with Pointer Capture for Guaranteed Smooth Scrubbing */}
                   <div
-                    className="relative w-2 h-32 rounded-full cursor-pointer"
-                    style={{
-                      background: "linear-gradient(180deg, #EF4444 0%, #F59E0B 50%, #10B981 100%)",
+                    className="relative w-6 h-28 flex items-center justify-center cursor-ns-resize touch-none py-1"
+                    onPointerDown={(e) => {
+                      const track = e.currentTarget;
+                      track.setPointerCapture(e.pointerId);
+                      const update = (clientY: number) => {
+                        const rect = track.getBoundingClientRect();
+                        const clickY = clientY - rect.top;
+                        const pct = 100 - Math.round((clickY / rect.height) * 100);
+                        setRiskSliderVal(Math.max(0, Math.min(100, pct)));
+                      };
+                      update(e.clientY);
+                      const onPointerMove = (me: React.PointerEvent) => {
+                        if (track.hasPointerCapture(me.pointerId)) {
+                          update(me.clientY);
+                        }
+                      };
+                      // Handled inline via React pointer events
                     }}
-                    onClick={(e) => {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const clickY = e.clientY - rect.top;
-                      const pct = 100 - Math.round((clickY / rect.height) * 100);
-                      setRiskSliderVal(Math.max(0, Math.min(100, pct)));
+                    onPointerMove={(e) => {
+                      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const clickY = e.clientY - rect.top;
+                        const pct = 100 - Math.round((clickY / rect.height) * 100);
+                        setRiskSliderVal(Math.max(0, Math.min(100, pct)));
+                      }
+                    }}
+                    onPointerUp={(e) => {
+                      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                        e.currentTarget.releasePointerCapture(e.pointerId);
+                      }
                     }}
                   >
-                    {/* Draggable/Interactive Knob */}
+                    {/* Gradient Bar */}
                     <div
-                      className="absolute left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)] border border-slate-300 transition-all cursor-grab active:cursor-grabbing"
+                      className="w-2.5 h-full rounded-full shadow-inner"
+                      style={{
+                        background:
+                          "linear-gradient(180deg, #EF4444 0%, #F59E0B 50%, #10B981 100%)",
+                      }}
+                    />
+
+                    {/* Draggable Thumb Knob */}
+                    <div
+                      className="absolute left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,1)] border-2 border-slate-900 pointer-events-none transition-transform"
                       style={{
                         bottom: `${riskSliderVal}%`,
                         transform: "translate(-50%, 50%)",
                       }}
-                      title={`Risk Threshold: ${riskSliderVal}%`}
                     />
                   </div>
-                  <span className="text-[11.5px] font-medium text-slate-300">Low</span>
-                </div>
 
-                {/* Bottom Right: Horizontal Spectrum Bar */}
-                <div className="absolute right-6 bottom-4 flex items-center gap-2 z-10 select-none">
-                  <span className="text-[11.5px] font-medium text-slate-300">Low</span>
-                  <div
-                    className="w-28 h-2 rounded-full shadow-inner"
-                    style={{
-                      background:
-                        "linear-gradient(90deg, #2563EB 0%, #06B6D4 25%, #10B981 50%, #F59E0B 75%, #EF4444 100%)",
-                    }}
-                  />
-                  <span className="text-[11.5px] font-medium text-slate-300">High</span>
+                  <span className="text-[10px] font-bold text-emerald-400">Low</span>
+
+                  {/* 3 Quick-Click Presets */}
+                  <div className="flex flex-col gap-1 mt-1 pt-1.5 border-t border-slate-800 w-full">
+                    <button
+                      onClick={() => setRiskSliderVal(85)}
+                      title="High Risk (85%): Cirrhosis"
+                      className={`text-[8.5px] font-bold rounded py-0.5 px-1 text-center transition ${
+                        riskSliderVal >= 70
+                          ? "bg-red-500/30 text-red-300 border border-red-500/50"
+                          : "text-slate-500 hover:text-red-400 hover:bg-slate-800/60"
+                      }`}
+                    >
+                      85%
+                    </button>
+                    <button
+                      onClick={() => setRiskSliderVal(50)}
+                      title="Moderate Risk (50%): Steatosis"
+                      className={`text-[8.5px] font-bold rounded py-0.5 px-1 text-center transition ${
+                        riskSliderVal >= 40 && riskSliderVal < 70
+                          ? "bg-amber-500/30 text-amber-300 border border-amber-500/50"
+                          : "text-slate-500 hover:text-amber-400 hover:bg-slate-800/60"
+                      }`}
+                    >
+                      50%
+                    </button>
+                    <button
+                      onClick={() => setRiskSliderVal(15)}
+                      title="Low Risk (15%): Healthy"
+                      className={`text-[8.5px] font-bold rounded py-0.5 px-1 text-center transition ${
+                        riskSliderVal < 40
+                          ? "bg-emerald-500/30 text-emerald-300 border border-emerald-500/50"
+                          : "text-slate-500 hover:text-emerald-400 hover:bg-slate-800/60"
+                      }`}
+                    >
+                      15%
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
