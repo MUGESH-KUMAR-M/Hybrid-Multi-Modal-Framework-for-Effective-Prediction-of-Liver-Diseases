@@ -127,22 +127,9 @@ class SwinCNNHybridEncoder(nn.Module):
             cnn_feat = cnn_feat.flatten(2).mean(dim=-1)  # (B, 64) global texture summary
             swin_feat = self.swin(x)               # (B, swin_out_dim)
             feat = torch.cat([swin_feat, cnn_feat], dim=-1)
-            # adapt projection input if we concatenated
-            if feat.shape[-1] != self.projection[0].normalized_shape[0]:
-                self._rebuild_projection(feat.shape[-1])
         else:
             feat = self.cnn_pool(self.cnn_stem(x)).flatten(1)
         return self.projection(feat)
-
-    def _rebuild_projection(self, in_dim: int) -> None:
-        """Rebuild the projection head to match a new input dimension."""
-        device = next(self.projection.parameters()).device
-        self.projection = nn.Sequential(
-            nn.LayerNorm(in_dim),
-            nn.Linear(in_dim, self.embed_dim),
-            nn.GELU(),
-            nn.Dropout(0.1),
-        ).to(device)
 
     def load_simclr_weights(self, path: str) -> bool:
         """Load SimCLR pre-trained encoder weights if available."""

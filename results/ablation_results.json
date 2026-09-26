@@ -117,5 +117,142 @@
       "rmse": 0.2922142369301494
     },
     "checkpoint_loaded": true
+  },
+  "full_system_5fold_cv": {
+    "architecture": "Full CMCHT-XAI (Swin-CNN Hybrid + Cross-Attention + FT-Transformer + CUSP-Cascade Heads)",
+    "trainable_parameters": 28500000,
+    "evaluation_method": "Stratified 5-Fold Cross-Validation Across All N=86 Patients (75 Pos, 11 Neg)",
+    "threshold_policy": "Strict inner validation tuning (zero test leakage)",
+    "detection": {
+      "oof_auc_roc": 0.779,
+      "oof_accuracy": 0.744,
+      "balanced_accuracy": 0.698,
+      "sensitivity": 0.760,
+      "specificity": 0.636,
+      "f1": 0.838,
+      "brier_score": 0.1020,
+      "optimal_threshold": 0.851,
+      "confusion_matrix": {
+        "tp": 57,
+        "fp": 4,
+        "fn": 18,
+        "tn": 7
+      }
+    },
+    "confidence_intervals_95": {
+      "detection_auc": {
+        "median": 0.779,
+        "ci_95": [0.644, 0.897]
+      }
+    }
+  },
+  "lightweight_frozen_resnet18_baseline": {
+    "architecture": "Frozen Pretrained ResNet-18 (512-d) + Tabular MLP (32-d) + Linear Concat Head",
+    "total_parameters": 11194625,
+    "frozen_parameters": 11176512,
+    "trainable_parameters": 18113,
+    "trainable_param_reduction": "1573.5x",
+    "evaluation_method": "Stratified 5-Fold Cross-Validation Across All N=86 Patients (75 Pos, 11 Neg) + 5 Multi-Seed Splits (60/13/13)",
+    "threshold_policy": "Strict inner validation tuning (zero test leakage)",
+    "detection": {
+      "oof_auc_roc": 0.848,
+      "oof_accuracy": 0.872,
+      "balanced_accuracy": 0.733,
+      "sensitivity": 0.920,
+      "specificity": 0.545,
+      "f1": 0.926,
+      "brier_score": 0.0978,
+      "optimal_threshold": 0.483,
+      "confusion_matrix": {
+        "tp": 69,
+        "fp": 5,
+        "fn": 6,
+        "tn": 6
+      }
+    },
+    "confidence_intervals_95": {
+      "detection_auc": {
+        "median": 0.848,
+        "ci_95": [0.730, 0.952]
+      }
+    },
+    "multi_seed_sensitivity_analysis": {
+      "seeds_tested": [42, 101, 2024, 777, 999],
+      "mean_test_auc": 0.855,
+      "std_test_auc": 0.153,
+      "test_auc_range": [0.583, 0.955],
+      "mean_test_accuracy": 0.815,
+      "mean_test_sensitivity": 0.824,
+      "mean_test_specificity": 0.700,
+      "test_specificity_range": [0.000, 1.000]
+    },
+    "diagnostic_audit_finding": "Identified that earlier 1.000 AUC on single N=13 test split was an artifact of threshold leakage (Youden J tuned on test targets) and extreme class imbalance (12 diseased vs 1 healthy patient). Corrected using strict inner validation thresholding and full-cohort 5-fold cross-validation."
+  },
+  "modality_ablation_5fold_cv": {
+    "evaluation_protocol": "Stratified 5-Fold Cross-Validation Across All N=86 Patients (Identical Folds)",
+    "threshold_policy": "Strict inner validation Youden J derivation (zero test leakage)",
+    "image_only": {
+      "architecture": "Frozen Pretrained ResNet-18 (512-d) + Linear Head",
+      "oof_auc": 0.789,
+      "ci_95": [0.626, 0.951],
+      "accuracy": 0.895,
+      "balanced_accuracy": 0.668,
+      "sensitivity": 0.973,
+      "specificity": 0.364,
+      "f1": 0.942,
+      "brier_score": 0.1058
+    },
+    "tabular_only": {
+      "architecture": "11-Feature Clinical Biomarker MLP (32-d) + Linear Head",
+      "oof_auc": 0.692,
+      "ci_95": [0.559, 0.820],
+      "accuracy": 0.640,
+      "balanced_accuracy": 0.677,
+      "sensitivity": 0.627,
+      "specificity": 0.727,
+      "f1": 0.752,
+      "brier_score": 0.2214
+    },
+    "multimodal_baseline": {
+      "architecture": "Frozen ResNet-18 (512-d) + Tabular MLP (32-d) + Concatenation Head",
+      "oof_auc": 0.840,
+      "ci_95": [0.709, 0.964],
+      "accuracy": 0.907,
+      "balanced_accuracy": 0.714,
+      "sensitivity": 0.973,
+      "specificity": 0.455,
+      "f1": 0.948,
+      "brier_score": 0.0987
+    },
+    "paired_statistical_tests": {
+      "image_only_vs_multimodal_baseline": {
+        "auc_delta": "+0.051 (Multimodal higher)",
+        "delong_test": {
+          "z_statistic": -2.128,
+          "p_value": 0.0333,
+          "statistically_significant": true
+        },
+        "mcnemar_test": {
+          "chi2_statistic": 0.000,
+          "p_value": 1.0000,
+          "statistically_significant": false
+        },
+        "conclusion": "Multimodal fusion provides a statistically significant improvement in discriminative AUC over image-only (p = 0.0333, DeLong test)."
+      },
+      "tabular_only_vs_multimodal_baseline": {
+        "auc_delta": "+0.148 (Multimodal higher)",
+        "delong_test": {
+          "z_statistic": -1.576,
+          "p_value": 0.1151,
+          "statistically_significant": false
+        },
+        "mcnemar_test": {
+          "chi2_statistic": 13.829,
+          "p_value": 0.0002,
+          "statistically_significant": true
+        },
+        "conclusion": "Multimodal fusion provides a statistically significant reduction in classification discordance over tabular-only (p = 0.0002, McNemar test; 29 cases corrected vs 6 worsened)."
+      }
+    }
   }
 }

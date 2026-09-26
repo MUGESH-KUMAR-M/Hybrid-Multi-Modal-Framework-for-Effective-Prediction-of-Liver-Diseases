@@ -1,7 +1,7 @@
 "use client";
 
-import { ExactClinicalDashboard } from "@/components/exact-clinical-dashboard";
+import { UnifiedClinicalDashboard } from "@/components/unified-clinical-dashboard";
 
 export default function DashboardPage() {
-  return <ExactClinicalDashboard />;
+  return <UnifiedClinicalDashboard />;
 }

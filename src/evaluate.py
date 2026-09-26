@@ -33,6 +33,7 @@ from src.utils.logger import get_logger, load_config, set_seed, get_device
 from src.utils.metrics import aggregate_metrics, find_optimal_threshold
 
 logger = get_logger(__name__)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
 def build_test_loader(cfg):
@@ -137,6 +138,19 @@ def evaluate_model(model, loader, device, cfg) -> Dict:
         "default_threshold_detection": metrics_default.get("detection", {}),
     }
 
+    # 95% Confidence intervals via empirical bootstrapping
+    from src.utils.metrics import bootstrap_ci, brier_score, auc_roc, macro_f1, mae
+    auc_med, auc_lo, auc_hi = bootstrap_ci(det_gt, det_prob, auc_roc)
+    f1_med, f1_lo, f1_hi = bootstrap_ci(stage_gt, stage_pred, macro_f1)
+    mae_med, mae_lo, mae_hi = bootstrap_ci(sev_gt, sev_pred, mae)
+    metrics["confidence_intervals_95"] = {
+        "detection_auc": {"median": auc_med, "ci_95": [auc_lo, auc_hi]},
+        "staging_f1": {"median": f1_med, "ci_95": [f1_lo, f1_hi]},
+        "severity_mae": {"median": mae_med, "ci_95": [mae_lo, mae_hi]},
+    }
+    if "uncertainty" in metrics:
+        metrics["uncertainty"]["brier_score"] = brier_score(det_gt, det_prob)
+
     if all_unc:
         unc = np.concatenate(all_unc).ravel()
         metrics["uncertainty"]["mean_detection_uncertainty"] = float(np.mean(unc))
@@ -166,8 +180,8 @@ def run_single_evaluation(config_path: str = "config/config.yaml",
 
     if checkpoint_path and Path(checkpoint_path).exists():
         state = torch.load(checkpoint_path, map_location=device, weights_only=False)
-        model.load_state_dict(state.get("model_state_dict", state))
-        logger.info("Loaded checkpoint from %s", checkpoint_path)
+        _load_checkpoint_into(model, state, strict=True)
+        logger.info("Loaded checkpoint strictly from %s", checkpoint_path)
     else:
         logger.warning("No checkpoint; evaluating randomly initialized model.")
 
@@ -176,9 +190,20 @@ def run_single_evaluation(config_path: str = "config/config.yaml",
     results_dir = Path(cfg.paths.results_dir)
     results_dir.mkdir(parents=True, exist_ok=True)
     out_file = results_dir / "evaluation_metrics.json"
+
+    metrics["metadata"] = {
+        "checkpoint_path": str(checkpoint_path) if checkpoint_path else "none",
+        "evaluated_split": "test",
+        "n_test_samples": len(loader.dataset),
+    }
     with open(out_file, "w") as f:
         json.dump(metrics, f, indent=2, default=str)
     logger.info("Evaluation metrics saved to %s", out_file)
+    frontend_data_dir = PROJECT_ROOT / "frontend" / "src" / "data"
+    if frontend_data_dir.exists():
+        with open(frontend_data_dir / "evaluation_metrics.json", "w") as f:
+            json.dump(metrics, f, indent=2, default=str)
+        logger.info("Synced metrics to %s", frontend_data_dir / "evaluation_metrics.json")
     _log_metrics("current_config", metrics)
 
     # Log threshold optimisation summary
@@ -261,37 +286,37 @@ def run_dual_evaluation(config_path: str = "config/config.yaml",
     return results
 
 
-def _load_checkpoint_into(model, checkpoint_path: str, device) -> bool:
-    """Load a checkpoint into a model with strict=False.
+def _load_checkpoint_into(model, checkpoint: str | Path | dict, device=None, strict: bool = True) -> bool:
+    """Load a checkpoint into a model with strict=True.
 
-    strict=False means ablation variants that differ architecturally from the
-    trained full_system still load all weights they share (imaging encoder,
-    tabular encoder, etc.).  Keys that don't exist in the model are silently
-    skipped; keys missing from the checkpoint keep their random init.
-
-    Returns True if the checkpoint was loaded, False otherwise.
+    Enforces that weights match model architecture exactly, preventing
+    evaluating partially uninitialized models with random weights.
     """
-    ckpt_path = Path(checkpoint_path) if checkpoint_path else None
-    if not ckpt_path or not ckpt_path.exists():
+    if isinstance(checkpoint, dict):
+        state_dict = checkpoint.get("model_state_dict", checkpoint)
+    else:
+        ckpt_path = Path(checkpoint) if checkpoint else None
+        if not ckpt_path or not ckpt_path.exists():
+            return False
+        dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        state = torch.load(str(ckpt_path), map_location=dev, weights_only=False)
+        state_dict = state.get("model_state_dict", state)
+    try:
+        model.load_state_dict(state_dict, strict=strict)
+        return True
+    except RuntimeError as exc:
+        logger.error("Strict checkpoint loading failed: %s", exc)
+        if strict:
+            raise
         return False
-    state = torch.load(str(ckpt_path), map_location=device, weights_only=False)
-    state_dict = state.get("model_state_dict", state)
-    missing, unexpected = model.load_state_dict(state_dict, strict=False)
-    if missing:
-        logger.debug("Checkpoint missing keys (expected for ablation variants): %s", missing[:5])
-    if unexpected:
-        logger.debug("Checkpoint unexpected keys (expected for ablation variants): %s", unexpected[:5])
-    return True
 
 
 def run_ablation(config_path: str = "config/config.yaml",
                  checkpoint_path: str = None) -> Dict[str, Dict]:
-    """Run the full five-row ablation plan.
+    """Run the full five-row ablation plan with strict independent checkpoints.
 
-    Each ablation variant is initialised from the trained checkpoint (using
-    strict=False so mismatched heads still load their shared weights).  This
-    isolates each architectural contribution rather than conflating it with
-    'random weights vs trained weights'.
+    Each ablation variant must have its own independently-trained checkpoint.
+    Evaluating mismatched architectures with random weights is rejected.
     """
     cfg = load_config(config_path)
     set_seed(cfg.seed)
@@ -304,33 +329,40 @@ def run_ablation(config_path: str = "config/config.yaml",
     results_dir = Path(cfg.paths.results_dir)
     results_dir.mkdir(parents=True, exist_ok=True)
 
-    # Resolve checkpoint: CLI arg > config default > canonical path
     ckpt = checkpoint_path or str(Path(cfg.paths.checkpoints_dir) / "cmcht_xai_best.pth")
     ckpt_exists = Path(ckpt).exists()
-    if ckpt_exists:
-        logger.info("Ablation: loading shared weights from checkpoint %s (strict=False)", ckpt)
-    else:
-        logger.warning(
-            "Ablation: checkpoint not found at %s — all rows use random weights. "
-            "Run training first: python -m src.train --config %s",
-            ckpt, config_path,
-        )
 
     for abl in ablation_configs:
         name = abl["name"]
         logger.info("=== Ablation: %s ===", name)
-        # Deep-copy config so each ablation is independent
         cfg_copy = copy.deepcopy(cfg)
         model = build_model_from_ablation(cfg_copy, abl).to(device)
 
-        loaded = _load_checkpoint_into(model, ckpt if ckpt_exists else None, device)
-        if loaded:
-            logger.info("  [%s] checkpoint weights loaded (strict=False)", name)
-        else:
-            logger.warning("  [%s] using random weights — results are not meaningful", name)
+        # Check for ablation-specific independently-trained checkpoint
+        abl_ckpt = Path(cfg.paths.checkpoints_dir) / f"cmcht_xai_{name}.pth"
+        if not abl_ckpt.exists() and name in ("csg_cusp", "full_system") and ckpt_exists:
+            abl_ckpt = Path(ckpt)
 
-        metrics = evaluate_model(model, loader, device, cfg_copy)
-        metrics["checkpoint_loaded"] = loaded
+        if abl_ckpt.exists():
+            loaded = _load_checkpoint_into(model, str(abl_ckpt), device, strict=True)
+        else:
+            loaded = False
+            logger.warning(
+                "  [%s] dedicated trained checkpoint NOT found at %s. "
+                "Skipping evaluation to avoid testing random weights. "
+                "Train with: python -m src.train --checkpoint-out cmcht_xai_%s",
+                name, abl_ckpt, name,
+            )
+
+        if loaded:
+            metrics = evaluate_model(model, loader, device, cfg_copy)
+            metrics["checkpoint_loaded"] = True
+            metrics["checkpoint_path"] = str(abl_ckpt)
+        else:
+            metrics = {
+                "checkpoint_loaded": False,
+                "error": f"Independent checkpoint not found at {abl_ckpt}. Evaluation skipped to preserve scientific validity."
+            }
         all_results[name] = metrics
         _log_metrics(name, metrics)
 

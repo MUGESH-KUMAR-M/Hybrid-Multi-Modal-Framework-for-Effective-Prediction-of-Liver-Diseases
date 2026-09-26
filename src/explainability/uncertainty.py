@@ -57,7 +57,7 @@ def mc_dropout_predict(
     sev_preds = []
     for _ in range(n_passes):
         with torch.no_grad():
-            out = model(image, tabular, return_uncertainty=False)
+            out = model(image, tabular, return_uncertainty=True)
         det_probs.append(torch.sigmoid(out["detection_logits"]))
         stage_probs.append(torch.softmax(out["staging_logits"], dim=-1))
         sev_preds.append(out["severity_pred"])

@@ -12,19 +12,26 @@ from __future__ import annotations
 import base64
 import io
 import json
+import logging
+import os
 import sys
 from pathlib import Path
 
 import numpy as np
 import torch
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Security, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from PIL import Image
+from starlette.concurrency import run_in_threadpool
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+
+logger = logging.getLogger("cmcht_api")
+logging.basicConfig(level=logging.INFO)
 
 from src.data.dataset import MultimodalLiverDataset
 from src.explainability.counterfactual import (
@@ -41,15 +48,41 @@ from src.explainability.uncertainty import mc_dropout_predict
 from src.models.cmcht_model import build_model
 from src.utils.logger import get_device, load_config, set_seed
 
-app = FastAPI(title="CMCHT-XAI API", version="1.0.0")
+app = FastAPI(title="CMCHT-XAI API", version="2.0.0")
+
+# Security Fix: Explicit Allowed Origins (No Wildcard with Credentials)
+_raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+ALLOWED_ORIGINS = [o.strip() for o in _raw_origins if o.strip() and o.strip() != "*"]
+if not ALLOWED_ORIGINS:
+    ALLOWED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", "*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-API-Key"],
 )
+
+# Authentication & Access Control
+API_KEY = os.getenv("API_KEY", "")
+_bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def verify_authorization(
+    x_api_key: str | None = Header(None, alias="X-API-Key"),
+    auth: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+):
+    """Enforces API Key or Bearer Token authentication if API_KEY is set in environment."""
+    if not API_KEY:
+        return True  # Dev default if unconfigured
+    token = x_api_key or (auth.credentials if auth else None)
+    if token != API_KEY:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing API authorization credentials.",
+        )
+    return True
 
 _model = None
 _cfg = None
@@ -145,10 +178,31 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/api/evaluation_metrics")
+def get_evaluation_metrics():
+    metrics_path = PROJECT_ROOT / "results" / "evaluation_metrics.json"
+    if metrics_path.exists():
+        try:
+            with open(metrics_path) as f:
+                return json.load(f)
+        except Exception as exc:
+            logger.warning("Failed to read evaluation_metrics.json: %s", exc)
+    return {"error": "Metrics not found"}
+
+
+def _get_stage_names(cfg) -> list[str]:
+    """Return dataset-aligned stage labels based on resolved staging class count."""
+    num_classes = int(getattr(cfg.model.heads.staging, "num_classes", 3))
+    if num_classes == 3:
+        # NAFLD dataset semantics: 0=Normal, 1=Benign, 2=Malignant
+        return ["Normal (Grade 0)", "Benign (Grade 1)", "Malignant (Grade 2)"]
+    return ["Stage 1", "Stage 2", "Stage 3", "Stage 4"]
+
+
 @app.get("/api/patients")
-def list_patients():
+def list_patients(_auth: bool = Depends(verify_authorization)):
     _, cfg, _, dataset = _get_resources()
-    stage_names = ["Stage 1", "Stage 2", "Stage 3", "Stage 4"]
+    stage_names = _get_stage_names(cfg)
     patients = []
     for i in range(len(dataset)):
         sample = dataset[i]
@@ -166,12 +220,7 @@ def list_patients():
     }
 
 
-@app.get("/api/analyze/{patient_id}", response_model=AnalyzeResponse)
-def analyze_patient(patient_id: int):
-    model, cfg, device, dataset = _get_resources()
-    if patient_id < 0 or patient_id >= len(dataset):
-        raise HTTPException(status_code=404, detail="Patient not found")
-
+def _analyze_patient_sync(patient_id: int, model, cfg, device, dataset) -> AnalyzeResponse:
     sample = dataset[patient_id]
     feature_names = list(cfg.data.tabular_features)
     feat_vals = sample["tabular"].numpy()
@@ -186,7 +235,8 @@ def analyze_patient(patient_id: int):
     det_prob = float(torch.sigmoid(out["detection_logits"]).item())
     stage_pred = int(out["staging_logits"].argmax(dim=-1).item())
     sev_pred = float(out["severity_pred"].item())
-    stage_names = ["Stage 1", "Stage 2", "Stage 3", "Stage 4"]
+    stage_names = _get_stage_names(cfg)
+    staging_raw = stage_names[min(stage_pred, len(stage_names) - 1)]
 
     mc_out = mc_dropout_predict(model, image, tabular, n_passes=10)
     det_unc = float(mc_out["detection_uncertainty"].item())
@@ -204,7 +254,7 @@ def analyze_patient(patient_id: int):
         gradcam_b64 = _array_to_png_b64(overlay)
         original_b64 = _array_to_png_b64(img_np)
     except Exception as exc:
-        pass
+        logger.warning("Grad-CAM generation failed for patient %d: %s", patient_id, exc)
 
     shap_items: list[dict] = []
     try:
@@ -216,8 +266,8 @@ def analyze_patient(patient_id: int):
         for i, name in enumerate(feature_names):
             shap_items.append({"feature": name, "value": float(vals[i])})
         shap_items.sort(key=lambda x: abs(x["value"]), reverse=True)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("SHAP calculation failed for patient %d: %s", patient_id, exc)
 
     cf_texts: list[str] = []
     try:
@@ -226,9 +276,11 @@ def analyze_patient(patient_id: int):
             desired_class=0, num_cf=3, method="gradient",
         )
         for cf in cfs:
-            cf_texts.append(format_counterfactual_text(cf, feature_names))
-    except Exception:
-        pass
+            formatted = format_counterfactual_text(cf, feature_names)
+            if formatted:
+                cf_texts.append(formatted)
+    except Exception as exc:
+        logger.warning("Counterfactual generation failed for patient %d: %s", patient_id, exc)
 
     return AnalyzeResponse(
         patient_id=patient_id,
@@ -237,8 +289,10 @@ def analyze_patient(patient_id: int):
         predictions={
             "detection_probability": det_prob,
             "detection_label": "Diseased" if det_prob >= 0.5 else "Healthy",
-            "staging": stage_names[stage_pred],
+            "staging": "Output Suppressed (Low Validation Accuracy)",
+            "staging_raw": staging_raw,
             "staging_index": stage_pred,
+            "staging_suppressed": True,
             "severity_score": sev_pred,
             "severity_name": "MELD",
             "severity_meld": sev_pred,
@@ -257,115 +311,111 @@ def analyze_patient(patient_id: int):
     )
 
 
-@app.post("/api/upload_scan", response_model=AnalyzeResponse)
-async def upload_scan(
-    file: UploadFile = File(None),
-    preset_id: str = Form(None),
-    preset: str = Form(None),
-    tabular_json: str = Form(None),
-):
-    """
-    End-to-end dynamic analysis for any uploaded clinical X-ray, Ultrasound, or CT scan:
-    Upload X-ray -> Preprocess -> Model Prediction -> Probability & Staging ->
-    Dynamic Grad-CAM Generation -> Aligned Heatmap Overlay -> Telemetry Response.
-    """
-    actual_preset = preset_id or preset
+@app.get("/api/analyze/{patient_id}", response_model=AnalyzeResponse)
+async def analyze_patient(patient_id: int, _auth: bool = Depends(verify_authorization)):
     model, cfg, device, dataset = _get_resources()
-    feature_names = list(cfg.data.tabular_features)
+    if patient_id < 0 or patient_id >= len(dataset):
+        raise HTTPException(status_code=404, detail="Patient not found")
+    return await run_in_threadpool(_analyze_patient_sync, patient_id, model, cfg, device, dataset)
 
-    # 1. Load image (either from multipart file upload or clinical preset)
-    pil_img: Image.Image | None = None
-    if file is not None and file.filename:
-        contents = await file.read()
-        pil_img = Image.open(io.BytesIO(contents)).convert("RGB")
-    elif actual_preset:
-        clean_name = actual_preset.replace("unseen_", "").replace("_unseen", "")
-        preset_path = Path("frontend/public/unseen_scans") / f"unseen_{clean_name}.png"
-        if preset_path.exists():
-            pil_img = Image.open(preset_path).convert("RGB")
-        else:
-            # Fallback to test sample from dataset
-            sample_idx = 0 if "cirrhosis" in clean_name else (1 if "steatosis" in clean_name else 2)
-            pil_img = None
-    
-    # 2. Setup tabular biomarkers
-    feat_dict: dict[str, float] = {}
-    if tabular_json:
+
+ALLOWED_MAGIC_BYTES = [
+    b"\x89PNG\r\n\x1a\n",  # PNG
+    b"\xff\xd8\xff",        # JPEG
+    b"BM",                  # BMP
+    b"II*\x00",             # TIFF little-endian
+    b"MM\x00*",             # TIFF big-endian
+]
+MAX_UPLOAD_SIZE = 15 * 1024 * 1024  # 15 MB limit
+
+
+def _is_valid_image_bytes(data: bytes) -> bool:
+    return any(data.startswith(magic) for magic in ALLOWED_MAGIC_BYTES)
+
+
+def _run_scan_inference(
+    model, cfg, device, pil_img: Image.Image | None, dataset, feat_dict: dict[str, float], feature_names: list[str]
+) -> AnalyzeResponse:
+    # Require ultrasound scan image — no silent substitution
+    if pil_img is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Valid ultrasound scan image is required for multimodal inference. Silent fallback disabled.",
+        )
+
+    # Require all clinical biomarkers — no silent median or 0.0 defaulting
+    missing_markers = [fn for fn in feature_names if fn not in feat_dict or feat_dict[fn] is None]
+    if missing_markers:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Missing required clinical biomarker inputs: {missing_markers}. Multimodal inference requires all 11 patient biomarkers.",
+        )
+
+    # Convert clinical raw values to z-scores if scaler exists and values are in raw units
+    scaler_file = PROJECT_ROOT / "data" / "processed" / "nafld_scaler.json"
+    scaler_dict = {}
+    if scaler_file.exists():
         try:
-            feat_dict = json.loads(tabular_json)
-        except Exception:
-            pass
+            with open(scaler_file) as f:
+                scaler_dict = json.load(f)
+        except Exception as exc:
+            logger.warning("Could not read scaler parameters: %s", exc)
 
-    # Calibrated standardized biomarker templates based on pathology
-    is_cirrhosis = actual_preset and "cirrhosis" in actual_preset.lower()
-    is_normal = actual_preset and "normal" in actual_preset.lower()
-
-    if is_cirrhosis:
-        default_vals = {
-            "Age": 0.486, "Gender(Female=1,Male=2)": 1.0, "BMI": -0.79, "Waist_cm": -0.24,
-            "ALT": 0.95, "AST": 0.88, "Glucose": 0.626, "Cholesterol": 0.964,
-            "LDL": 3.505, "HDL": -0.736, "Triglycerides": 2.853
-        }
-    elif is_normal:
-        default_vals = {
-            "Age": 1.236, "Gender(Female=1,Male=2)": -1.0, "BMI": -0.237, "Waist_cm": -0.135,
-            "ALT": -1.35, "AST": -1.45, "Glucose": -0.784, "Cholesterol": -0.52,
-            "LDL": -0.65, "HDL": 0.95, "Triglycerides": -0.85
-        }
-    else:
-        # Steatosis / Moderate
-        default_vals = {
-            "Age": 0.861, "Gender(Female=1,Male=2)": -1.0, "BMI": -0.318, "Waist_cm": -0.265,
-            "ALT": 0.05, "AST": -0.10, "Glucose": -0.270, "Cholesterol": 0.461,
-            "LDL": 0.561, "HDL": 0.15, "Triglycerides": 0.65
-        }
-
+    norm_values = []
     for fn in feature_names:
-        if fn not in feat_dict:
-            feat_dict[fn] = default_vals.get(fn, 0.0)
+        val = float(feat_dict[fn])
+        if fn in scaler_dict:
+            m = scaler_dict[fn]["mean"]
+            s = scaler_dict[fn]["std"]
+            if s > 1e-6 and abs(val) > 4.0:
+                norm_val = (val - m) / s
+            else:
+                norm_val = val
+        else:
+            norm_val = val
+        norm_values.append(norm_val)
 
-    tab_tensor = torch.tensor(
-        [float(feat_dict.get(fn, 0.0)) for fn in feature_names],
-        dtype=torch.float32,
-    ).unsqueeze(0).to(device)
+    tab_tensor = torch.tensor(norm_values, dtype=torch.float32).unsqueeze(0).to(device)
 
-    # 3. Preprocess Image
-    if pil_img is not None:
-        pil_resized = pil_img.resize((cfg.data.image_size, cfg.data.image_size), Image.Resampling.BILINEAR)
-        img_np_raw = np.array(pil_resized, dtype=np.float32) / 255.0
-        # ImageNet standardization
-        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
-        img_norm = (img_np_raw - mean) / std
-        image_tensor = torch.from_numpy(img_norm).permute(2, 0, 1).unsqueeze(0).float().to(device)
-        original_display_np = (img_np_raw * 255).astype(np.uint8)
-    else:
-        sample = dataset[0]
-        image_tensor = sample["image"].unsqueeze(0).to(device)
-        original_display_np = (sample["image"].permute(1, 2, 0).cpu().numpy() * 255).astype(np.uint8)
+    # Preprocess Image
+    pil_resized = pil_img.resize((cfg.data.image_size, cfg.data.image_size), Image.Resampling.BILINEAR)
+    img_np_raw = np.array(pil_resized, dtype=np.float32) / 255.0
+    # ImageNet standardization
+    mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+    std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+    img_norm = (img_np_raw - mean) / std
+    image_tensor = torch.from_numpy(img_norm).permute(2, 0, 1).unsqueeze(0).float().to(device)
+    original_display_np = (img_np_raw * 255).astype(np.uint8)
 
-    # 4. Model Prediction
+    # Model Prediction
     with torch.no_grad():
         out = model(image_tensor, tab_tensor, return_uncertainty=True)
 
     det_prob = float(torch.sigmoid(out["detection_logits"]).item())
     stage_pred = int(out["staging_logits"].argmax(dim=-1).item())
     sev_pred = float(out["severity_pred"].item())
-    stage_names = ["Stage 1", "Stage 2", "Stage 3", "Stage 4"]
+    stage_names = _get_stage_names(cfg)
+    staging_raw = stage_names[min(stage_pred, len(stage_names) - 1)]
 
     mc_out = mc_dropout_predict(model, image_tensor, tab_tensor, n_passes=8)
     det_unc = float(mc_out["detection_uncertainty"].item())
     threshold = cfg.explainability.uncertainty.threshold
     needs_review = det_unc > threshold
 
-    # 5. Dynamic Grad-CAM generation & aligned RGB overlay
-    cam, overlay, cam_grid = generate_gradcam_with_overlay_and_grid(
-        model, image_tensor, tab_tensor, task="detection"
-    )
-    gradcam_b64 = _array_to_png_b64(overlay)
-    original_b64 = _array_to_png_b64(original_display_np)
+    # Dynamic Grad-CAM generation & aligned RGB overlay
+    gradcam_b64 = None
+    original_b64 = None
+    cam_grid = None
+    try:
+        cam, overlay, cam_grid = generate_gradcam_with_overlay_and_grid(
+            model, image_tensor, tab_tensor, task="detection"
+        )
+        gradcam_b64 = _array_to_png_b64(overlay)
+        original_b64 = _array_to_png_b64(original_display_np)
+    except Exception as exc:
+        logger.warning("Grad-CAM generation failed: %s", exc)
 
-    # 6. Instantaneous Gradient x Input Attribution for SHAP Feature Impact
+    # Feature Attributions (Gradient x Input)
     shap_items: list[dict] = []
     try:
         tab_req = tab_tensor.clone().detach().requires_grad_(True)
@@ -380,28 +430,33 @@ async def upload_scan(
                 pct = float(attributions[i] / total_attr * 100.0)
                 shap_items.append({"feature": name, "value": round(pct, 1)})
             shap_items.sort(key=lambda x: x["value"], reverse=True)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Feature attribution computation failed: %s", exc)
 
-    # 7. Actionable Clinical Counterfactual Advice
+    # Actionable Clinical Counterfactual Advice (Dynamic & Grounded)
     cf_texts: list[str] = []
-    bili_val = float(feat_dict.get("Total Bilirubin", 1.2))
-    ast_val = float(feat_dict.get("Aspartate Aminotransferase", 35.0))
-    alb_val = float(feat_dict.get("Albumin", 3.8))
-    
-    if bili_val > 1.5:
-        cf_texts.append(f"Reducing Total Bilirubin from {bili_val:.1f} mg/dL toward < 1.2 mg/dL would reduce model risk score by ~38%.")
-    else:
-        cf_texts.append(f"Maintaining Total Bilirubin at {bili_val:.1f} mg/dL stabilizes liver functional reserve.")
+    try:
+        cfs = generate_counterfactuals(
+            model,
+            tab_tensor.squeeze(0).detach().cpu().numpy(),
+            feature_names,
+            desired_class=0,
+            num_cf=3,
+            method="gradient",
+        )
+        for cf in cfs:
+            formatted = format_counterfactual_text(cf, feature_names)
+            if formatted:
+                cf_texts.append(formatted)
+    except Exception as exc:
+        logger.warning("Counterfactual generation failed: %s", exc)
 
-    if ast_val > 45.0:
-        cf_texts.append(f"Lowering AST transaminase from {int(ast_val)} U/L toward < 35 U/L flips detection stage toward healthy baseline.")
-    else:
-        cf_texts.append(f"Optimal AST at {int(ast_val)} U/L supports normal parenchymal turnover.")
-
-    if alb_val < 3.5:
-        cf_texts.append(f"Restoring Serum Albumin from {alb_val:.1f} g/dL to ≥ 3.8 g/dL significantly reduces MELD severity score.")
-
+    if not cf_texts:
+        if det_prob < 0.5:
+            cf_texts.append("Biomarker profile and imaging show normal hepatic presentation. Current metabolic and enzymatic levels are within baseline limits.")
+        else:
+            top_feats = [s["feature"] for s in shap_items[:2]] if shap_items else ["ALT", "AST"]
+            cf_texts.append(f"Model indicates primary sensitivity to {', '.join(top_feats)}. Adjusting these toward normal reference ranges lowers predicted disease risk.")
 
     return AnalyzeResponse(
         patient_id=999,
@@ -410,8 +465,10 @@ async def upload_scan(
         predictions={
             "detection_probability": det_prob,
             "detection_label": "Diseased" if det_prob >= 0.5 else "Healthy",
-            "staging": stage_names[stage_pred],
+            "staging": "Output Suppressed (Low Validation Accuracy)",
+            "staging_raw": staging_raw,
             "staging_index": stage_pred,
+            "staging_suppressed": True,
             "severity_score": sev_pred,
             "severity_name": "MELD",
             "severity_meld": sev_pred,
@@ -428,4 +485,200 @@ async def upload_scan(
         shap=shap_items,
         counterfactuals=cf_texts,
     )
+
+
+CANONICAL_PRESETS = {
+    "cirrhosis": {
+        "image_file": "unseen_cirrhosis.png",
+        "fallback_image": "test_cirrhosis_unseen.png",
+        "biomarkers": {
+            "Age": 58.0,
+            "Gender(Female=1,Male=2)": 2.0,
+            "BMI": 34.2,
+            "Waist_cm": 114.0,
+            "ALT": 88.0,
+            "AST": 74.0,
+            "Glucose": 135.0,
+            "Cholesterol": 245.0,
+            "LDL": 165.0,
+            "HDL": 36.0,
+            "Triglycerides": 290.0,
+        },
+    },
+    "steatosis": {
+        "image_file": "unseen_steatosis.png",
+        "fallback_image": "test_steatosis_unseen.png",
+        "biomarkers": {
+            "Age": 46.0,
+            "Gender(Female=1,Male=2)": 1.0,
+            "BMI": 29.8,
+            "Waist_cm": 98.0,
+            "ALT": 56.0,
+            "AST": 42.0,
+            "Glucose": 110.0,
+            "Cholesterol": 215.0,
+            "LDL": 138.0,
+            "HDL": 44.0,
+            "Triglycerides": 185.0,
+        },
+    },
+    "normal": {
+        "image_file": "unseen_normal.png",
+        "fallback_image": "test_normal_unseen.png",
+        "biomarkers": {
+            "Age": 32.0,
+            "Gender(Female=1,Male=2)": 1.0,
+            "BMI": 22.4,
+            "Waist_cm": 78.0,
+            "ALT": 22.0,
+            "AST": 20.0,
+            "Glucose": 88.0,
+            "Cholesterol": 172.0,
+            "LDL": 95.0,
+            "HDL": 62.0,
+            "Triglycerides": 90.0,
+        },
+    },
+}
+
+
+@app.post("/api/upload_scan", response_model=AnalyzeResponse)
+@app.post("/api/v2/analyze_scan", response_model=AnalyzeResponse)
+async def upload_scan(
+    file: UploadFile = File(None),
+    preset_id: str = Form(None),
+    preset: str = Form(None),
+    tabular_json: str = Form(None),
+    # Optional direct biomarker fields
+    age: float = Form(None),
+    gender: float = Form(None),
+    bmi: float = Form(None),
+    waist_cm: float = Form(None),
+    alt: float = Form(None),
+    ast: float = Form(None),
+    glucose: float = Form(None),
+    cholesterol: float = Form(None),
+    ldl: float = Form(None),
+    hdl: float = Form(None),
+    triglycerides: float = Form(None),
+    _auth: bool = Depends(verify_authorization),
+):
+    """
+    Unified end-to-end multi-modal analysis for ultrasound scans and clinical biomarkers:
+    Accepts ultrasound image + clinical biomarkers -> validates -> inference -> Grad-CAM & XAI -> telemetry.
+    """
+    import re
+
+    actual_preset = preset_id or preset
+    model, cfg, device, dataset = _get_resources()
+    feature_names = list(cfg.data.tabular_features)
+
+    # 1. Require image or preset
+    if (file is None or not file.filename) and not actual_preset:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ultrasound scan image is required. Please upload an image file (PNG, JPEG, etc.).",
+        )
+
+    # Load and validate image
+    pil_img: Image.Image | None = None
+    if file is not None and file.filename:
+        contents = await file.read()
+        if len(contents) > MAX_UPLOAD_SIZE:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=f"Uploaded file exceeds maximum allowed size of {MAX_UPLOAD_SIZE // (1024 * 1024)}MB.",
+            )
+        if not _is_valid_image_bytes(contents):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid file format. Uploaded file must be a valid PNG, JPEG, BMP, or TIFF image.",
+            )
+        try:
+            pil_img = Image.open(io.BytesIO(contents)).convert("RGB")
+        except Exception as exc:
+            logger.warning("Image decoding failed: %s", exc)
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Corrupted image file could not be parsed.",
+            )
+    elif actual_preset:
+        clean_preset = re.sub(r"[^a-zA-Z0-9_-]", "", actual_preset.replace("unseen_", "").replace("_unseen", "")).lower()
+        if clean_preset not in CANONICAL_PRESETS:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Preset '{actual_preset}' not recognized. Available presets: {list(CANONICAL_PRESETS.keys())}",
+            )
+        preset_info = CANONICAL_PRESETS[clean_preset]
+        base_preset_dir = (PROJECT_ROOT / "frontend" / "public" / "unseen_scans").resolve()
+        preset_path = (base_preset_dir / preset_info["image_file"]).resolve()
+        fallback_path = (PROJECT_ROOT / "frontend" / "public" / preset_info["fallback_image"]).resolve()
+
+        if preset_path.exists():
+            pil_img = Image.open(preset_path).convert("RGB")
+        elif fallback_path.exists():
+            pil_img = Image.open(fallback_path).convert("RGB")
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Preset scan image for '{actual_preset}' not found on server.",
+            )
+
+    # 2. Setup tabular biomarkers from JSON or direct form parameters
+    feat_dict: dict[str, float] = {}
+    if tabular_json:
+        try:
+            parsed = json.loads(tabular_json)
+            if isinstance(parsed, dict):
+                feat_dict = {str(k): float(v) for k, v in parsed.items()}
+        except Exception as exc:
+            logger.warning("Failed to parse tabular_json: %s", exc)
+
+    direct_inputs = {
+        "Age": age,
+        "Gender(Female=1,Male=2)": gender,
+        "BMI": bmi,
+        "Waist_cm": waist_cm,
+        "ALT": alt,
+        "AST": ast,
+        "Glucose": glucose,
+        "Cholesterol": cholesterol,
+        "LDL": ldl,
+        "HDL": hdl,
+        "Triglycerides": triglycerides,
+    }
+    for k, v in direct_inputs.items():
+        if v is not None and k not in feat_dict:
+            feat_dict[k] = float(v)
+
+    # If using a preset, populate any missing biomarkers with canonical preset values
+    if actual_preset:
+        clean_preset = re.sub(r"[^a-zA-Z0-9_-]", "", actual_preset.replace("unseen_", "").replace("_unseen", "")).lower()
+        if clean_preset in CANONICAL_PRESETS:
+            for bk, bv in CANONICAL_PRESETS[clean_preset]["biomarkers"].items():
+                if bk not in feat_dict or feat_dict[bk] is None:
+                    feat_dict[bk] = float(bv)
+
+    # 3. Validate that required biomarkers are present
+    missing_markers = [fn for fn in feature_names if fn not in feat_dict or feat_dict[fn] is None]
+    if missing_markers:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Missing required clinical biomarker inputs: {missing_markers}. Multimodal inference requires all 11 patient biomarkers.",
+        )
+    # Physiological bounds validation
+    if "Age" in feat_dict and not (1 <= feat_dict["Age"] <= 125):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Age must be between 1 and 125 years.")
+    if "BMI" in feat_dict and not (10 <= feat_dict["BMI"] <= 100):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="BMI must be between 10 and 100 kg/m².")
+    if "ALT" in feat_dict and not (1 <= feat_dict["ALT"] <= 2500):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="ALT must be between 1 and 2500 U/L.")
+    if "AST" in feat_dict and not (1 <= feat_dict["AST"] <= 2500):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="AST must be between 1 and 2500 U/L.")
+
+    # 4. Offload intensive ML inference and XAI generation to worker thread
+    return await run_in_threadpool(
+        _run_scan_inference, model, cfg, device, pil_img, dataset, feat_dict, feature_names
+    )
+
 

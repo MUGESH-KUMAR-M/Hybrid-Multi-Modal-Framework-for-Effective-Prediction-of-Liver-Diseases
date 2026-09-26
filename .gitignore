@@ -8,6 +8,9 @@
 checkpoints/
 results/
 !results/.gitkeep
+*.pth
+*.pt
+*.onnx
 
 # Frontend (Next.js)
 frontend/node_modules/

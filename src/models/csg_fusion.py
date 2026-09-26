@@ -155,6 +155,36 @@ class MCDropoutUncertainty(nn.Module):
         return mean_emb, uncertainty
 
 
+class LatentEpistemicUncertainty(nn.Module):
+    """
+    Computes genuine Monte Carlo Dropout epistemic uncertainty over latent representations.
+    Executes N stochastic forward passes with dropout active to measure predictive variance.
+    """
+    def __init__(self, embed_dim: int, n_passes: int = 3, dropout: float = 0.2):
+        super().__init__()
+        self.n_passes = n_passes
+        self.proj = nn.Sequential(
+            nn.Dropout(dropout),
+            nn.Linear(embed_dim, 64),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(64, 1),
+        )
+
+    def forward(self, emb: torch.Tensor) -> torch.Tensor:
+        """Runs n_passes stochastic projections with active dropout to calculate variance."""
+        was_training = self.training
+        self.proj.train(True)  # Enforce dropout sampling across passes even during eval
+        passes = []
+        for _ in range(self.n_passes):
+            passes.append(self.proj(emb))
+        if not was_training:
+            self.proj.train(False)
+        stack = torch.stack(passes, dim=0)  # (n_passes, B, 1)
+        variance = stack.var(dim=0).clamp(min=1e-8)  # (B, 1)
+        return variance
+
+
 class CSGFusion(nn.Module):
     """
     Contribution 1: Counterfactual-Sensitivity-Gated Fusion.
@@ -204,6 +234,9 @@ class CSGFusion(nn.Module):
         self.norm_out = nn.LayerNorm(embed_dim * 2)
         self.dropout = nn.Dropout(dropout)
 
+        self.img_unc_estimator = LatentEpistemicUncertainty(embed_dim, n_passes=mc_passes_fusion, dropout=dropout)
+        self.tab_unc_estimator = LatentEpistemicUncertainty(embed_dim, n_passes=mc_passes_fusion, dropout=dropout)
+
         # Gate network: combines sensitivity + uncertainty -> gate scalar per sample
         # inputs: [sens_mean, img_unc, tab_unc]
         self.gate = nn.Sequential(
@@ -212,6 +245,11 @@ class CSGFusion(nn.Module):
             nn.Linear(16, 1),
             nn.Sigmoid(),
         )
+        # Initialize gate bias high so it starts near 1.0 (pass-through).
+        # This prevents the gate from suppressing useful cross-modal info
+        # before the probe has learned meaningful sensitivities.
+        with torch.no_grad():
+            self.gate[-2].bias.fill_(2.0)  # sigmoid(2.0) ≈ 0.88
 
         # Sensitivity projection: maps per-feature sensitivity to embed_dim for
         # feature-level gating of the tabular sequence.
@@ -254,13 +292,12 @@ class CSGFusion(nn.Module):
         self.last_sensitivity = sensitivity
         sens_mean = sensitivity.mean(dim=-1, keepdim=True)  # (B, 1)
 
-        # --- (b) Per-modality uncertainty ------------------------------------
-        # NOTE: We estimate uncertainty from the embeddings directly to avoid
-        # re-running the heavy imaging encoder 6x (Weakness 3 trade-off).
-        # The embedding-level variance proxy is cheaper and sufficient for gating.
+        # --- (b) Per-modality epistemic uncertainty --------------------------
+        # Uses LatentEpistemicUncertainty to estimate genuine predictive variance
+        # across stochastic dropout passes in the latent space.
         if compute_uncertainty:
-            img_unc = self._embedding_uncertainty(image_emb)
-            tab_unc = self._embedding_uncertainty(tabular_emb)
+            img_unc = self.img_unc_estimator(image_emb)
+            tab_unc = self.tab_unc_estimator(tabular_emb)
         else:
             img_unc = torch.zeros(image_emb.size(0), 1, device=image_emb.device)
             tab_unc = torch.zeros(tabular_emb.size(0), 1, device=tabular_emb.device)
@@ -293,15 +330,6 @@ class CSGFusion(nn.Module):
         fused = torch.cat([img_out, tab_out], dim=-1)   # (B, 1, 2D)
         fused = self.norm_out(fused).squeeze(1)         # (B, 2D)
         return fused, sensitivity
-
-    @staticmethod
-    def _embedding_uncertainty(emb: torch.Tensor) -> torch.Tensor:
-        """
-        Cheap embedding-level uncertainty proxy: per-sample feature variance.
-        This avoids re-running the encoder multiple times (Weakness 3 trade-off)
-        while still providing a per-sample uncertainty scalar for gating.
-        """
-        return emb.var(dim=-1, keepdim=True).clamp(min=0.0)
 
     def consistency_loss(
         self,
