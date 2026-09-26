@@ -144,7 +144,7 @@ def train_one_epoch(
             detection_gt=det_gt if cfg.training.use_cgct else None,
             staging_gt=stage_gt if cfg.training.use_cgct else None,
             self_prob_dict=self_prob_dict,
-            return_uncertainty=False,
+            return_uncertainty=True,
         )
 
         # --- CSG consistency loss ----------------------------------------
@@ -201,7 +201,7 @@ def validate(model, loader, loss_fn, device, cfg):
         stage_gt = batch["staging_label"].to(device)
         sev_gt = batch["severity_label"].to(device)
 
-        outputs = model(images, tabular, return_uncertainty=False)
+        outputs = model(images, tabular, return_uncertainty=True)
         losses = loss_fn(outputs, det_gt, stage_gt, sev_gt)
         total_loss += losses["total"].item()
         n_batches += 1
@@ -320,10 +320,31 @@ def train(
         )
         
         model = build_model(cfg).to(device)
-        loss_fn = build_loss(cfg).to(device)
-        optimizer = torch.optim.AdamW(
-            model.parameters(), lr=cfg.training.lr, weight_decay=cfg.training.weight_decay
-        )
+
+        # Compute class weights from this fold's training data
+        fold_staging_labels = y_stage[train_idx]
+        from collections import Counter
+        stage_counts = Counter(fold_staging_labels.astype(int))
+        n_classes = cfg.model.heads.staging.num_classes
+        total_samples = len(fold_staging_labels)
+        class_weights = torch.zeros(n_classes, device=device)
+        for c in range(n_classes):
+            count = stage_counts.get(c, 1)
+            class_weights[c] = total_samples / (n_classes * max(count, 1))
+        # Normalize so mean weight = 1
+        class_weights = class_weights / class_weights.mean()
+        logger.info("Fold %d class weights: %s", fold, class_weights.tolist())
+
+        loss_fn = build_loss(cfg, staging_class_weights=class_weights).to(device)
+
+        # Discriminative learning rates: lower for pre-trained encoders,
+        # higher for fusion + heads (the novel components)
+        encoder_params = list(model.imaging_encoder.parameters()) + list(model.tabular_encoder.parameters())
+        other_params = [p for p in model.parameters() if not any(p is ep for ep in encoder_params)]
+        optimizer = torch.optim.AdamW([
+            {"params": encoder_params, "lr": cfg.training.lr * 0.1},
+            {"params": other_params, "lr": cfg.training.lr},
+        ], weight_decay=cfg.training.weight_decay)
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
             optimizer, T_max=cfg.training.epochs
         )
@@ -427,7 +448,15 @@ def train(
         json.dump(cv_results, f, indent=2)
 
     logger.info("CV complete. Results saved to results/final/cv_results.json")
-    return str(ckpt_dir / f"fold_{best_fold}_best_staging.pth")
+    best_staging_path = ckpt_dir / f"fold_{best_fold}_best_staging.pth"
+    best_loss_path = ckpt_dir / f"fold_{best_fold}_best_loss.pth"
+    selected_ckpt = best_staging_path if best_staging_path.exists() else best_loss_path
+    if selected_ckpt.exists():
+        import shutil
+        target_ckpt = ckpt_dir / (f"{checkpoint_out}.pth" if checkpoint_out else "cmcht_xai_best.pth")
+        shutil.copyfile(selected_ckpt, target_ckpt)
+        logger.info("Saved overall best model to %s", target_ckpt)
+    return str(selected_ckpt)
 
 
 if __name__ == "__main__":

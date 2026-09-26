@@ -62,9 +62,10 @@
     "steps": [
       "Paired 86/87 patients with processed images",
       "Multi-task labels: detection (binary), staging (0-2), severity (0-1)",
-      "Median-imputed 5 missing tabular values",
       "Train/val/test split: train=60, val=13, test=13",
-      "SMOTE on NAFLD tabular: {np.int64(0): np.int64(8), np.int64(1): np.int64(33), np.int64(2): np.int64(19)} -> {np.int64(0): np.int64(33), np.int64(1): np.int64(33), np.int64(2): np.int64(33)}"
+      "Train-fitted median imputation applied across splits (zero leakage)",
+      "StandardScaler fitted strictly on df_train and applied to val and test",
+      "Tabular SMOTE skipped to guarantee 100% paired multimodal integrity (no blank images)"
     ],
     "raw_shape": [
       87,
@@ -72,7 +73,7 @@
     ],
     "processed_shape": {
       "train": [
-        99,
+        60,
         15
       ],
       "val": [

@@ -42,9 +42,18 @@ export function PdfReportButton({ analysis }: PdfReportButtonProps) {
       head: [["Metric", "Value"]],
       body: [
         ["Detection Probability", `${(analysis.predictions.detection_probability * 100).toFixed(1)}%`],
-        ["Detection Label", analysis.predictions.detection_label],
-        ["Disease Stage", analysis.predictions.staging],
-        ["Stage Index", String(analysis.predictions.staging_index)],
+        [
+          "Disease Stage",
+          analysis.predictions.staging_suppressed || analysis.predictions.staging.includes("Suppressed")
+            ? "Suppressed (Low Empirical Validation)"
+            : analysis.predictions.staging,
+        ],
+        [
+          "Stage Index",
+          analysis.predictions.staging_suppressed || analysis.predictions.staging.includes("Suppressed")
+            ? "N/A (Suppressed)"
+            : String(analysis.predictions.staging_index),
+        ],
         ["Severity Score", (analysis.predictions.severity_score ?? 0).toFixed(3)],
         ["Severity Type", analysis.predictions.severity_name ?? "MELD"],
       ],

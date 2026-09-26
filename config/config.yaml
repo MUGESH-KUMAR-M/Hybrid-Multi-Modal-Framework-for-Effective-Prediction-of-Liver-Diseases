@@ -125,11 +125,11 @@ model:
     dropout: 0.1
     # CSG-Fusion specific
     csg:
-      probe_epsilon: 0.1        # tabular perturbation magnitude
+      probe_epsilon: 0.05       # tabular perturbation magnitude (smaller = more stable gradients)
       probe_features: [Bilirubin, Albumin, SGOT]  # clinically meaningful
       sensitivity_dim: 64
       mc_passes_fusion: 3       # stochastic passes for fusion uncertainty
-      consistency_loss_weight: 0.1
+      consistency_loss_weight: 0.05  # reduced to avoid competing with main task losses
   # Heads
   heads:
     # ABLATION TOGGLE: independent (baseline) | cusp_cascade (Contribution 2)
@@ -161,30 +161,30 @@ model:
 training:
   # ABLATION TOGGLE: use_cgct (Contribution 3) on/off
   use_cgct: true
-  epochs: 5
-  batch_size: 32
+  epochs: 50
+  batch_size: 16
   num_workers: 0
   # Optimizer
   optimizer: adamw
-  lr: 3.0e-4
+  lr: 1.0e-4
   weight_decay: 1.0e-4
   # Scheduler
   scheduler: cosine_annealing
-  warmup_epochs: 3
+  warmup_epochs: 5
   # Loss weights (gradient blending)
   lambda_detection: 1.0
-  lambda_staging: 1.0
+  lambda_staging: 1.5            # upweight staging to improve weakest task
   lambda_severity: 0.5
-  lambda_consistency: 0.1      # CSG counterfactual consistency loss
+  lambda_consistency: 0.05       # reduced CSG counterfactual consistency loss
   # CGCT schedule
   cgct:
-    initial_teacher_forcing: 1.0   # start fully on ground truth
-    final_teacher_forcing: 0.2     # decay floor
-    uncertainty_threshold: 0.15    # above this -> trust ground truth
+    initial_teacher_forcing: 0.8   # start with some self-prediction
+    final_teacher_forcing: 0.1     # decay floor
+    uncertainty_threshold: 0.10    # above this -> trust ground truth
   # Regularization
-  dropout: 0.3
-  label_smoothing: 0.1
-  mixup_alpha: 0.0               # 0 disables mixup on imaging
+  dropout: 0.2
+  label_smoothing: 0.05
+  mixup_alpha: 0.2               # enable mixup on imaging
   grad_clip: 1.0
   # Uncertainty flagging at inference
   uncertainty_threshold: 0.05

@@ -38,12 +38,18 @@ class GradCAM:
             self._register_hooks()
 
     def _find_target_layer(self) -> Optional[torch.nn.Module]:
-        """Find the primary final layer of the imaging encoder with spatial representations."""
+        """Find the primary final layer of the imaging encoder with rich spatial representations."""
         encoder = getattr(self.model, "imaging_encoder", None)
         if encoder is None:
             return None
 
-        # 1. Primary: Swin Transformer's final norm / stage before global pooling
+        # 1. Primary: CNN stem's last conv layer (provides high-resolution 56x56 spatial feature maps)
+        if hasattr(encoder, "cnn_stem") and encoder.cnn_stem is not None:
+            for module in reversed(list(encoder.cnn_stem.modules())):
+                if isinstance(module, torch.nn.Conv2d):
+                    return module
+
+        # 2. Swin Transformer final stage / block norm
         if hasattr(encoder, "swin") and encoder.swin is not None:
             if hasattr(encoder.swin, "norm") and encoder.swin.norm is not None:
                 return encoder.swin.norm
@@ -52,12 +58,6 @@ class GradCAM:
                 if hasattr(last_stage, "blocks") and len(last_stage.blocks) > 0:
                     return last_stage.blocks[-1].norm2
                 return last_stage
-
-        # 2. Fallback: CNN stem's last conv layer
-        if hasattr(encoder, "cnn_stem") and encoder.cnn_stem is not None:
-            for module in reversed(list(encoder.cnn_stem.modules())):
-                if isinstance(module, torch.nn.Conv2d):
-                    return module
 
         # 3. Global fallback: Any Conv2d layer
         for module in reversed(list(self.model.modules())):
@@ -106,7 +106,13 @@ class GradCAM:
 
         # Select the target score based on the model's actual prediction
         if task == "detection":
-            score = out["detection_logits"].sum()
+            det_logits = out["detection_logits"].sum()
+            det_prob = float(torch.sigmoid(out["detection_logits"]).item())
+            # For healthy / low-risk (det_prob < 0.5 or target_class 0), explain healthy parenchymal architecture (-logits)
+            if target_class == 0 or (target_class is None and det_prob < 0.5):
+                score = -det_logits
+            else:
+                score = det_logits
         elif task == "staging":
             if target_class is None:
                 target_class = out["staging_logits"].argmax(dim=-1).item()

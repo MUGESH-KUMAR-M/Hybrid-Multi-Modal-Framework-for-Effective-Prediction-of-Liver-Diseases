@@ -310,3 +310,43 @@ def aggregate_metrics(
     if sev_true is not None and sev_pred is not None:
         out["severity"] = severity_metrics(sev_true, sev_pred)
     return out
+
+
+def brier_score(y_true: np.ndarray, y_prob: np.ndarray) -> float:
+    """Mean squared difference between predicted probabilities and actual outcomes."""
+    y_true = np.asarray(y_true, dtype=float).ravel()
+    y_prob = np.asarray(y_prob, dtype=float).ravel()
+    return float(np.mean((y_prob - y_true) ** 2))
+
+
+def bootstrap_ci(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    metric_fn,
+    n_bootstraps: int = 1000,
+    confidence_level: float = 0.95,
+    seed: int = 42,
+) -> Tuple[float, float, float]:
+    """Compute empirical bootstrap confidence interval (median, low_ci, high_ci)."""
+    y_true = np.asarray(y_true)
+    y_pred = np.asarray(y_pred)
+    rng = np.random.RandomState(seed)
+    n = len(y_true)
+    scores = []
+    for _ in range(n_bootstraps):
+        idx = rng.randint(0, n, size=n)
+        if len(np.unique(y_true[idx])) < 2:
+            continue
+        try:
+            val = metric_fn(y_true[idx], y_pred[idx])
+            if not np.isnan(val):
+                scores.append(val)
+        except Exception:
+            continue
+    if len(scores) == 0:
+        return float("nan"), float("nan"), float("nan")
+    alpha = (1.0 - confidence_level) / 2.0
+    low = float(np.percentile(scores, alpha * 100))
+    high = float(np.percentile(scores, (1.0 - alpha) * 100))
+    median = float(np.median(scores))
+    return median, low, high

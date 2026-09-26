@@ -92,6 +92,7 @@ class MultiTaskLoss(nn.Module):
         label_smoothing: float = 0.1,
         use_focal: bool = True,
         staging_gamma: float = 2.0,
+        staging_class_weights: Optional[torch.Tensor] = None,
     ):
         super().__init__()
         self.lambda_detection = lambda_detection
@@ -103,13 +104,23 @@ class MultiTaskLoss(nn.Module):
         self.gamma = staging_gamma
 
         self.bce = nn.BCEWithLogitsLoss()
-        self.ce = nn.CrossEntropyLoss(label_smoothing=label_smoothing)
+        self.register_buffer(
+            "staging_class_weights",
+            staging_class_weights if staging_class_weights is not None else torch.ones(1),
+        )
+        self.ce = nn.CrossEntropyLoss(
+            label_smoothing=label_smoothing,
+            weight=staging_class_weights,
+        )
         self.huber = nn.SmoothL1Loss()
 
     def focal_loss(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
-        """Focal loss for class-imbalanced staging."""
+        """Focal loss for class-imbalanced staging with optional class weights."""
+        weight = self.staging_class_weights if self.staging_class_weights.numel() > 1 else None
         ce = nn.functional.cross_entropy(
-            logits, targets, reduction="none", label_smoothing=self.label_smoothing
+            logits, targets, reduction="none",
+            label_smoothing=self.label_smoothing,
+            weight=weight,
         )
         pt = torch.exp(-ce)
         return ((1 - pt) ** self.gamma * ce).mean()
@@ -152,7 +163,7 @@ class MultiTaskLoss(nn.Module):
         }
 
 
-def build_loss(cfg) -> MultiTaskLoss:
+def build_loss(cfg, staging_class_weights: Optional[torch.Tensor] = None) -> MultiTaskLoss:
     """Build the multi-task loss from config."""
     tcfg = cfg.training
     return MultiTaskLoss(
@@ -161,4 +172,5 @@ def build_loss(cfg) -> MultiTaskLoss:
         lambda_severity=tcfg.lambda_severity,
         lambda_consistency=tcfg.lambda_consistency,
         label_smoothing=tcfg.label_smoothing,
+        staging_class_weights=staging_class_weights,
     )

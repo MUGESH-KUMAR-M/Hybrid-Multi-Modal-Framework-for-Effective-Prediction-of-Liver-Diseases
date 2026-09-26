@@ -23,7 +23,9 @@ export interface AnalyzeResponse {
     detection_probability: number;
     detection_label: string;
     staging: string;
+    staging_raw?: string;
     staging_index: number;
+    staging_suppressed?: boolean;
     severity_meld: number;
     severity_score?: number;
     severity_name?: string;
@@ -35,6 +37,8 @@ export interface AnalyzeResponse {
     confidence: string;
   };
   gradcam_b64: string | null;
+  original_b64?: string | null;
+  cam_grid?: number[][] | null;
   shap: ShapItem[];
   counterfactuals: string[];
 }

@@ -225,7 +225,11 @@ class CUSPCascade(nn.Module):
         else:
             det_signal = det_prob
 
-        det_unc_signal = det_unc if (return_uncertainty and self.propagate_uncertainty) else None
+        det_unc_signal = (
+            det_unc.detach()
+            if (return_uncertainty and self.propagate_uncertainty and det_unc is not None)
+            else None
+        )
 
         # ---- Stage 2: Staging ----------------------------------------------
         stage_logits, stage_unc = self.staging(
@@ -242,7 +246,11 @@ class CUSPCascade(nn.Module):
         else:
             stage_signal = stage_prob
 
-        stage_unc_signal = stage_unc if (return_uncertainty and self.propagate_uncertainty) else None
+        stage_unc_signal = (
+            stage_unc.detach()
+            if (return_uncertainty and self.propagate_uncertainty and stage_unc is not None)
+            else None
+        )
 
         # ---- Stage 3: Severity ---------------------------------------------
         sev_pred, sev_unc = self.severity(

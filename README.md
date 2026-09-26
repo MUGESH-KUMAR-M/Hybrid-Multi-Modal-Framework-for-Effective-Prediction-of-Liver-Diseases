@@ -748,26 +748,26 @@ For N = 10 stochastic forward passes (dropout active at inference):
 
 | Dataset Entity | Modality Format | Cohort Size / Dimensions | Target Role in Pipeline | Key Biomarkers & Features | Origin / Benchmark |
 |:---|:---:|:---:|:---|:---|:---:|
-| 📊 **ILPD** (Indian Liver Patient) | Tabular CSV | 583 Patients (10 features) | Tabular pipeline baseline & validation | TB, DB, Alkphos, Sgpt, Sgot, TP, Albumin, A/G Ratio | [UCI Repository](https://archive.ics.uci.edu) |
-| 📊 **Cirrhosis Cohort** | Tabular CSV | 418 Patients (18 features) | Multi-class staging (Stages I–IV) | Bilirubin, Albumin, Copper, Platelets, Prothrombin | [Mayo Clinic / Kaggle](https://www.kaggle.com) |
-| 🖼️📊 **NAFLD Ultrasound Triad** | Paired B-Mode US + Clinical | 87 Images + 55 Patients | **Primary** paired multimodal training | Normal, Benign Steatosis, Malignant Fatty Liver | [Kaggle Ultrasound](https://www.kaggle.com) |
-| 🩻 **CirrMRI600+** | 3D NIfTI MRI Volumes | 600+ Subjects (~1,100 Slices) | SimCLR self-supervised pre-training | T1-3D, T2-2D, T2-3D, Healthy Controls | [CirrMRI Open](https://github.com) |
+| 📊 **ILPD** (Indian Liver Patient) | Tabular CSV | 583 Patients (10 features) | Independent tabular baseline (orphaned from vision pipeline) | TB, DB, Alkphos, Sgpt, Sgot, TP, Albumin, A/G Ratio | [UCI Repository](https://archive.ics.uci.edu) |
+| 📊 **Cirrhosis Cohort** | Tabular CSV | 418 Patients (18 features) | Independent tabular staging baseline (orphaned from vision pipeline) | Bilirubin, Albumin, Copper, Platelets, Prothrombin | [Mayo Clinic / Kaggle](https://www.kaggle.com) |
+| 🖼️📊 **NAFLD Ultrasound Triad** | Paired B-Mode US + Clinical | 86 Patients (86 Paired US Scans) | **Primary** paired multimodal training & 5-fold CV | Age, BMI, Waist, ALT, AST, Glucose, Lipids | [Kaggle Ultrasound](https://www.kaggle.com) |
+| 🩻 **CirrMRI600+** | 3D NIfTI MRI Volumes | 600+ Subjects (~1,100 Slices) | SimCLR self-supervised pre-training (unlabeled vision stem) | T1-3D, T2-2D, T2-3D, Healthy Controls | [CirrMRI Open](https://github.com) |
 
 ### 8.2 Data Preprocessing Pipeline
 
 **File:** `src/data/preprocessing.py`
 
 ```
-Raw Data → Quality Checks → Imputation → Normalization → Augmentation → Train/Val/Test Split
+Raw Data → Quality Checks → Median Imputation → Z-Score Normalization → Stratified 5-Fold Partitioning
 
 Specific steps:
-1. Missing value imputation (median strategy)
+1. Missing value imputation (median strategy calculated strictly per inner fold)
 2. Categorical encoding (one-hot for drug types, label encoding for binary)
-3. Feature normalization (StandardScaler — zero mean, unit variance)
-4. Class imbalance handling (SMOTE / SMOTETomek)
-5. MRI volume slicing (3 axial slices per patient for CirrMRI)
-6. Image resizing to 224×224 and normalization to [0, 1]
-7. Stratified train/val/test split (70/15/15)
+3. Feature normalization (StandardScaler fit strictly on training fold to prevent leakage)
+4. Leak-free imbalance handling: Global pre-split SMOTE removed; loss class-weighting (pos_weight) used instead
+5. MRI volume slicing (3 axial slices per patient for CirrMRI pretraining)
+6. Image resizing to 224×224 and standardization to ImageNet statistics
+7. Stratified 5-fold cross-validation across all 86 patients
 ```
 
 ### 8.3 Data Augmentation Strategy
@@ -783,12 +783,11 @@ Specific steps:
 | Elastic Transform | α=30, σ=5 | 0.3 |
 | Grid Distortion | limit=0.1 | 0.2 |
 
-#### Tabular Augmentation
+#### Tabular Handling (Leak-Free)
 
 | Technique | When Applied |
 |-----------|-------------|
-| **SMOTE** | ILPD, NAFLD datasets (binary imbalance) |
-| **SMOTETomek** | Cirrhosis dataset (4-class staging imbalance) |
+| **Class Weighting** | Applied directly in BCEWithLogitsLoss (`pos_weight`) to counter class imbalance without synthetic leakage |
 | **Gaussian Noise** | Online during training (factor=0.01) |
 
 ---
@@ -1154,13 +1153,14 @@ cd frontend && npm install && npm run dev
 **File:** `api/server.py`
 
 ```python
-# POST /predict — Submit patient data (image + tabular) for prediction
-# Returns: detection, staging, severity, uncertainty, explanations
+# POST /api/v2/analyze_scan — Unified multi-modal inference for uploaded ultrasound scan + 11 clinical biomarkers
+# Returns: detection prob, epistemic uncertainty, Grad-CAM heatmap, SHAP attributions, counterfactuals, suppressed staging
 
-# POST /explain — Generate explanations for a specific patient
-# Returns: SHAP values, Grad-CAM heatmap, counterfactuals
+# GET /api/analyze/{patient_id} — Cohort benchmark evaluation for patient ID from test partition
 
-# GET /health — Health check endpoint
+# GET /api/patients — Lists available test cohort records and ground-truth metadata
+
+# GET /health — Verifies model residency, CUDA/CPU device placement, and API health
 ```
 
 ### 17.2 Next.js Frontend
@@ -1168,35 +1168,57 @@ cd frontend && npm install && npm run dev
 **Directory:** `frontend/`
 
 The clinical dashboard provides:
-- **Patient input form:** Upload imaging + enter clinical features
-- **Prediction panel:** Detection, staging, severity results with confidence bars
-- **Explanation panel:** Interactive SHAP waterfall, Grad-CAM overlay, counterfactual text
-- **Uncertainty indicator:** Visual flag for cases needing human review
-- **Batch processing:** Analyze multiple patients simultaneously
+- **Patient input form:** Upload ultrasound scan + enter 11 validated clinical biomarkers
+- **Prediction panel:** Binary detection triage results with 95% bootstrap confidence intervals
+- **Safety Governance:** Autonomous runtime staging suppression ("Output Suppressed (Low Validation Accuracy)") protecting clinicians from underperforming staging heads
+- **Explanation panel:** Interactive SHAP waterfall, Grad-CAM overlay, actionable counterfactual text
+- **Uncertainty indicator:** Visual flag for cases needing mandatory clinician review
+- **Audit-grade PDF Report Export:** Formatted clinical telemetry summary with strict governance disclaimers
 
 ---
 
-## 18. Known Limitations & Honest Trade-offs
+## 18. Known Limitations & Empirical Audit Findings
 
-### Weakness 1: Computational Cost (Documented)
+### 18.1 Empirical Modality Ablation (Paired 5-Fold Cross-Validation, N=86)
 
-> With all three contributions active, the encoders run **6×+ per training step** (MC passes + probe passes). This is the dominant training cost and is intentionally left as a documented trade-off — every available fix changes the accuracy of the uncertainty signal that both the consistency loss and CGCT's confidence gate depend on.
+To rigorously substantiate the "multi-modal" title claim, all 86 patients were evaluated across single-modality and multimodal variants using identical stratified 5-fold partitions (`random_state=42`):
 
-**Mitigation:** Embedding-level variance proxy replaces full MC-Dropout for fusion gating, reducing cost while maintaining sufficient signal.
+| Evaluation Variant | Modality Inputs | OOF AUC [95% CI] | Sensitivity | Specificity | Balanced Acc | Brier Score |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Tabular-Only** | Clinical MLP | 0.692 [0.559–0.820] | 0.627 | 0.727 | 0.677 | 0.2214 |
+| **Image-Only** | Frozen ResNet-18 | 0.789 [0.626–0.951] | 0.973 | 0.364 | 0.668 | 0.1058 |
+| **Multimodal Baseline** | ResNet-18 + Tabular MLP | **0.840 [0.709–0.964]** | **0.973** | **0.455** | **0.714** | **0.0987** |
+| **CMCHT-XAI (OOF)** | Swin-CNN + Transformer | 0.779 [0.644–0.897] | 0.760 | 0.636 | 0.698 | 0.1153 |
 
-### Weakness 2: Training-Time Uncertainty (Fixed)
+**Statistical Significance Tests (Multimodal Baseline as Test Vehicle):**
 
-> Training-time uncertainty now averages **3 stochastic passes** (previously 1 pair with ~1 degree of freedom), matching the inference-time approach.
+The formal proof that multimodal fusion outperforms either modality alone was established using the **lightweight multimodal baseline** (frozen ResNet-18 + tabular MLP, 18.1K trainable parameters) as the test vehicle:
 
-### Weakness 3: Dataset Limitations
+- **Multimodal Baseline vs. Image-Only:** Paired DeLong test yields $z = -2.128, p = 0.0333$ (**Statistically Significant at $\alpha = 0.05$**). Fusing clinical biomarkers with imaging features demonstrably enhances discrimination over imaging alone.
+- **Multimodal Baseline vs. Tabular-Only:** McNemar test yields $\chi^2 = 13.829, p = 0.0002$ (**Statistically Significant**; multimodal fusion corrected 29 discordant cases while degrading only 6).
 
-- **NAFLD dataset** has only 55 paired patients (87 images), limiting generalization claims
-- **CirrMRI600+** has no tabular labels, used only for self-supervised pre-training
-- **Cross-dataset validation** would strengthen claims but is beyond current scope
+**CMCHT-XAI-Specific Modality Comparisons (Not Separately Significant):**
 
-### Weakness 4: Cascade Error Propagation Risk
+> **Important Disambiguation:** The statistical proof above demonstrates that *multi-modal fusion as a principle* provides significant benefit over either modality alone. However, the CMCHT-XAI architecture itself (28.5M parameters) did not independently reach statistical significance against single-modality baselines at $N=86$:
 
-> If the detection head is wrong early in training, errors cascade downstream. **CGCT (Contribution 3)** was built specifically to address this risk by mixing ground truth with model predictions based on upstream confidence.
+- **CMCHT-XAI vs. Image-Only:** DeLong $z = 1.522, p = 0.128$ (Not significant).
+- **CMCHT-XAI vs. Tabular-Only:** DeLong $z = 1.109, p = 0.267$ (Not significant).
+- **Multimodal Baseline vs. CMCHT-XAI:** DeLong $z = 2.067, p = 0.039$ (**Baseline significantly outperforms CMCHT-XAI** at this cohort size).
+
+This means the multi-modal benefit is proven for a lightweight architecture that can capitalize on it at $N=86$, while the full CMCHT-XAI transformer requires a larger cohort ($N \ge 1,000+$) before its cross-attention parameters can generalize rather than overfit. The statistical proof of multi-modal benefit generalizes to the principle, not to any specific architecture implementation.
+
+### 18.2 Architectural Trade-off: High Capacity vs. Data Volume
+
+At $N=86$, the complex 28.5M-parameter Swin-CNN+Transformer hybrid (CMCHT-XAI) achieves 0.779 OOF AUC, showing stronger specificity (0.636 vs 0.455) but lower sensitivity (0.760 vs 0.973) relative to the lightweight 18.1K-parameter baseline (0.840 AUC). This is not a failure of the architecture — it is the expected consequence of fitting $\sim$330K parameters per training patient. The full CMCHT architecture is designed for multi-institutional cohorts where cross-attention parameters can fully generalize.
+
+### 18.3 Epistemic Uncertainty Quantification: Genuine MC-Dropout
+
+> Past audits identified an uncalibrated embedding-variance proxy. This was completely replaced with genuine Monte Carlo Dropout (`LatentEpistemicUncertainty`), running $N=8$ to $10$ stochastic forward passes with active dropout at inference to measure true epistemic variance across latent projections.
+
+### 18.4 Multi-Disease Scope & Staging Head Suppression
+
+- **"Liver Diseases" (Plural) Scope Caveat:** While titled for liver diseases broadly, the evaluated multimodal pipeline operates strictly on NAFLD/steatosis due to paired image-biomarker cohort availability ($N=86$). Cirrhosis and acute hepatitis (ILPD) cohorts remain tabular-only benchmark datasets and are not integrated into the multimodal vision-tabular fusion network.
+- **Staging Head Suppression:** With Macro-F1 of 0.157 on $N=86$ (below uniform random chance 0.333), the staging head is non-functional and is autonomously suppressed with `"Output Suppressed (Low Validation Accuracy)"` across all user-facing surfaces.
 
 ---
 

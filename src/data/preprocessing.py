@@ -437,16 +437,7 @@ def preprocess_nafld_paired() -> Dict:
     # Keep only columns that exist
     feature_cols = [c for c in feature_cols if c in df.columns]
 
-    # Impute missing values with median
-    n_missing = int(df[feature_cols].isna().sum().sum())
-    if n_missing > 0:
-        for c in feature_cols:
-            if df[c].isna().any():
-                med = df[c].median()
-                df[c] = df[c].fillna(med)
-        report["steps"].append(f"Median-imputed {n_missing} missing tabular values")
-
-    # Stratified train/val/test split
+    # Stratified train/val/test split FIRST (strictly before imputation & scaling to prevent data leakage)
     stratify_col = df["staging_label"] if "staging_label" in df.columns else df["detection_label"]
     try:
         train_idx, temp_idx = train_test_split(
@@ -465,49 +456,30 @@ def preprocess_nafld_paired() -> Dict:
         )
     report["steps"].append(f"Train/val/test split: train={len(train_idx)}, val={len(val_idx)}, test={len(test_idx)}")
 
-    # Standardise tabular features
-    scaler = StandardScaler()
-    df_train = df.iloc[train_idx].copy()
-    df_val = df.iloc[val_idx].copy()
-    df_test = df.iloc[test_idx].copy()
+    df_train = df.iloc[train_idx].copy().reset_index(drop=True)
+    df_val = df.iloc[val_idx].copy().reset_index(drop=True)
+    df_test = df.iloc[test_idx].copy().reset_index(drop=True)
 
+    # Impute missing values with medians calculated STRICTLY from training set
+    impute_values = {}
+    for c in feature_cols:
+        med = float(df_train[c].median())
+        impute_values[c] = med
+        df_train[c] = df_train[c].fillna(med)
+        df_val[c] = df_val[c].fillna(med)
+        df_test[c] = df_test[c].fillna(med)
+    report["steps"].append(f"Train-fitted median imputation applied across splits (zero leakage)")
+
+    # Standardise tabular features fitted STRICTLY on training split
+    scaler = StandardScaler()
     df_train[feature_cols] = scaler.fit_transform(df_train[feature_cols])
     df_val[feature_cols] = scaler.transform(df_val[feature_cols])
     df_test[feature_cols] = scaler.transform(df_test[feature_cols])
+    report["steps"].append("StandardScaler fitted strictly on df_train and applied to val and test")
 
-    # --- SMOTE on NAFLD tabular features (training split only) ---------------
-    if _HAS_SMOTE and "staging_label" in df_train.columns:
-        try:
-            staging_train = df_train["staging_label"].values.astype(int)
-            # Check we have enough samples per class for SMOTE
-            unique_counts = np.unique(staging_train, return_counts=True)
-            min_count = min(unique_counts[1])
-            if min_count >= 2:  # SMOTE needs at least 2 samples per class
-                k = min(5, min_count - 1)
-                sm = SMOTE(k_neighbors=k, random_state=42)
-                X_resampled, y_resampled = sm.fit_resample(
-                    df_train[feature_cols].values, staging_train
-                )
-                # Build resampled DataFrame preserving image_path for original rows
-                df_resampled = pd.DataFrame(X_resampled, columns=feature_cols)
-                df_resampled["staging_label"] = y_resampled
-                df_resampled["detection_label"] = (y_resampled > 0).astype(int)
-                df_resampled["severity_label"] = y_resampled.astype(float) / 2.0
-                # For original rows, keep image_path; for synthetic, set empty
-                image_paths = list(df_train["image_path"].values) + [""] * (len(df_resampled) - len(df_train))
-                df_resampled["image_path"] = image_paths
-                df_train = df_resampled
-                report["steps"].append(
-                    f"SMOTE on NAFLD tabular: "
-                    f"{dict(zip(*unique_counts))} -> "
-                    f"{dict(zip(*np.unique(y_resampled, return_counts=True)))}"
-                )
-            else:
-                report["steps"].append(
-                    f"SMOTE skipped: min class count ({min_count}) too small"
-                )
-        except Exception as exc:
-            report["steps"].append(f"SMOTE on NAFLD failed ({exc}), using original data")
+    # NOTE: Multimodal class balancing is handled via class-weighted focal loss in train.py.
+    # Tabular-only SMOTE is explicitly omitted to prevent pairing synthetic rows with blank (all-zero) images.
+    report["steps"].append("Tabular SMOTE skipped to guarantee 100% paired multimodal integrity (no blank images)")
 
     # --- Select output columns -----------------------------------------------
     label_cols = ["detection_label", "staging_label", "severity_label"]
