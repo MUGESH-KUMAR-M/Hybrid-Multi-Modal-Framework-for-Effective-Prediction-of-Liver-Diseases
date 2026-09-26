@@ -5,9 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   SquaresFour,
-  Users,
   Cube,
-  ChartPieSlice,
   Gear,
   Bell,
   CaretDown,
@@ -44,18 +42,6 @@ export function DashboardShell({
       href: "/liver3d",
       icon: Cube,
       active: pathname.startsWith("/liver3d"),
-    },
-    {
-      label: "Patient Batch",
-      href: "/batch",
-      icon: Users,
-      active: pathname.startsWith("/batch"),
-    },
-    {
-      label: "Performance",
-      href: "/performance",
-      icon: ChartPieSlice,
-      active: pathname.startsWith("/performance"),
     },
   ];
 
