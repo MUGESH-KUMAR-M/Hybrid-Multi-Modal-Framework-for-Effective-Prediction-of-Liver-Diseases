@@ -262,3 +262,32 @@ paths:
 logging:
   level: INFO
   log_to_file: true
+
+# ------------------------------------------------------------------------------
+# HepatoFusion (Repeated Patient-Grouped CV + A0-A7 Upgrade Ladder)
+# ------------------------------------------------------------------------------
+hepatofusion:
+  seed: 42
+  num_classes: 3
+  class_names: [Normal, Benign, Malignant]
+  n_splits: 5
+  n_repeats: 3
+  epochs: 120
+  batch_size: 16
+  lr: 1.0e-3
+  d_model: 64
+  ft_layers: 2
+  mc_passes: 10
+  pretrain_epochs: 60
+  boot: 1000
+  img_preproc: inner+clean       # raw | crop | inner | +clean
+  inner_window: [0.5, 0.40]      # (side_frac, top_frac) of fan height
+  panel_preprocs: [raw, crop, inner, inner+clean]
+  upgraded_img_key: dinov2       # dinov2 | radimagenet | imagenet_swin
+  exclude_ids: []
+  sensitivity_ids: [id40, id60]
+  control_perms_deep: 19
+  control_perms_linear: 100
+  feature_cache: cache/img_feats
+  radimagenet_weights: null
+  out_dir: results/hepatofusion

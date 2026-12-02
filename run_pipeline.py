@@ -302,13 +302,19 @@ Examples:
     parser.add_argument("--skip-pretrain", action="store_true", help="Skip Phase 2 (SimCLR)")
     parser.add_argument("--skip-xai", action="store_true", help="Skip Phase 4 (Explainability)")
     parser.add_argument("--skip-ablation", action="store_true", help="Skip ablation in Phase 5")
+    parser.add_argument("--hepatofusion", action="store_true", help="Run the HepatoFusion repeated-CV benchmark suite")
+    parser.add_argument("--demo", action="store_true", help="Use synthetic demo mode with --hepatofusion")
     args = parser.parse_args()
 
-    run_pipeline(
-        config_path=args.config,
-        epochs=args.epochs,
-        simclr_epochs=args.simclr_epochs,
-        skip_pretrain=args.skip_pretrain,
-        skip_xai=args.skip_xai,
-        skip_ablation=args.skip_ablation,
-    )
+    if args.hepatofusion:
+        from src.experiments.run_hepatofusion_benchmark import run_benchmark
+        run_benchmark(config_path=args.config, demo_mode=args.demo)
+    else:
+        run_pipeline(
+            config_path=args.config,
+            epochs=args.epochs,
+            simclr_epochs=args.simclr_epochs,
+            skip_pretrain=args.skip_pretrain,
+            skip_xai=args.skip_xai,
+            skip_ablation=args.skip_ablation,
+        )

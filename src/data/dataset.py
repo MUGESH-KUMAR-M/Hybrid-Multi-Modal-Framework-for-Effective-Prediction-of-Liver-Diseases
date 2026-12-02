@@ -130,6 +130,7 @@ class MultimodalLiverDataset(Dataset):
         image_channels: int = 3,
         transform: Optional[Callable] = None,
         tabular_noise_factor: float = 0.0,
+        img_preproc: Optional[str] = None,
     ):
         self.df = pd.read_csv(csv_path)
         self.feature_names = list(feature_names)
@@ -137,6 +138,7 @@ class MultimodalLiverDataset(Dataset):
         self.image_channels = image_channels
         self.transform = transform
         self.tabular_noise_factor = tabular_noise_factor
+        self.img_preproc = img_preproc
         self._use_albumentations = (
             _HAS_ALBUMENTATIONS
             and transform is not None
@@ -161,7 +163,19 @@ class MultimodalLiverDataset(Dataset):
             if not img_path.is_absolute() and self.image_dir is not None:
                 img_path = self.image_dir / img_path
             if img_path.exists():
-                img = np.load(str(img_path))
+                if img_path.suffix.lower() == ".npy":
+                    img = np.load(str(img_path))
+                else:
+                    from PIL import Image
+                    from src.data.image_preprocessing import preprocess_image
+
+                    pil_im = Image.open(img_path)
+                    if self.img_preproc:
+                        pil_im = preprocess_image(pil_im, preproc=self.img_preproc, size=self.image_size)
+                    else:
+                        pil_im = pil_im.convert("RGB").resize((self.image_size, self.image_size))
+                    arr = np.asarray(pil_im, dtype=np.float32) / 255.0
+                    img = np.transpose(arr, (2, 0, 1))
             else:
                 img = np.zeros((self.image_size, self.image_size), dtype=np.float32)
         else:
@@ -190,7 +204,7 @@ class MultimodalLiverDataset(Dataset):
             return img  # numpy HWC, augmentation applied in __getitem__
 
         # --- Legacy torchvision path: return tensor ---
-        t = torch.from_numpy(img).float()
+        t = torch.as_tensor(img, dtype=torch.float32)
         if t.shape[-1] != self.image_size or t.shape[-2] != self.image_size:
             t = torch.nn.functional.interpolate(
                 t.unsqueeze(0), size=(self.image_size, self.image_size),
@@ -220,11 +234,11 @@ class MultimodalLiverDataset(Dataset):
 
         # Ensure image is a tensor (legacy path already returns tensor)
         if isinstance(image, np.ndarray):
-            image = torch.from_numpy(image).float()
+            image = torch.as_tensor(image, dtype=torch.float32)
 
         return {
             "image": image,
-            "tabular": torch.from_numpy(tabular) if isinstance(tabular, np.ndarray) else tabular,
+            "tabular": torch.as_tensor(tabular, dtype=torch.float32),
             "detection_label": torch.tensor(float(row.get("detection_label", 0)), dtype=torch.float32),
             "staging_label": torch.tensor(int(row.get("staging_label", 0)), dtype=torch.long),
             "severity_label": torch.tensor(float(row.get("severity_label", 0.0)), dtype=torch.float32),

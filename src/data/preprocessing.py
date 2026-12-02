@@ -3,7 +3,7 @@ CMCHT-XAI Data Preprocessing
 =============================
 Phase 1 preprocessing for tabular datasets placed under ``data/raw/``.
 
-Implements dataset-specific actions from ``Docs/CMCHT_XAI_Dataset_Reference.docx``:
+Implements dataset-specific actions from ``docs/phase1/CMCHT_XAI_Dataset_Reference.docx``:
 
   * ILPD  - median impute missing A/G ratios, log1p on bilirubin/ALP, SMOTE.
   * Cirrhosis - MICE imputation, Stage (1-4) staging label, binarised Status.

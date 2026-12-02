@@ -350,3 +350,69 @@ def bootstrap_ci(
     high = float(np.percentile(scores, (1.0 - alpha) * 100))
     median = float(np.median(scores))
     return median, low, high
+
+
+# ------------------------------------------------------------------------------
+# HepatoFusion Ordinal & Calibration Metrics
+# ------------------------------------------------------------------------------
+def qwk_np(y: np.ndarray, p: np.ndarray, K: int) -> float:
+    """Quadratic Weighted Kappa for K ordinal classes."""
+    y = np.asarray(y, dtype=int).ravel()
+    p = np.asarray(p, dtype=int).ravel()
+    O = np.zeros((K, K), dtype=float)
+    np.add.at(O, (y, p), 1.0)
+    w = (np.arange(K)[:, None] - np.arange(K)[None, :]) ** 2 / max(1, (K - 1) ** 2)
+    E = np.outer(np.bincount(y, minlength=K), np.bincount(p, minlength=K)) / max(1, len(y))
+    den = float((w * E).sum())
+    return float("nan") if den == 0 else float(1.0 - (w * O).sum() / den)
+
+
+def ece_score(probs: np.ndarray, y: np.ndarray, bins: int = 10) -> float:
+    """Expected Calibration Error across multi-class probability predictions."""
+    probs = np.asarray(probs, dtype=float)
+    y = np.asarray(y, dtype=int).ravel()
+    conf, pred = probs.max(1), probs.argmax(1)
+    acc = (pred == y).astype(float)
+    edges = np.linspace(0.0, 1.0, bins + 1)
+    e = 0.0
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        m = (conf > lo) & (conf <= hi)
+        if m.any():
+            e += float(m.mean() * abs(acc[m].mean() - conf[m].mean()))
+    return float(e)
+
+
+def fix_probs(p: np.ndarray, classes: np.ndarray, K: int) -> np.ndarray:
+    """Place predict_proba columns into K columns when a class is absent from a fold."""
+    out = np.full((len(p), K), 1e-6, dtype=float)
+    out[:, list(classes)] = p
+    return out / out.sum(1, keepdims=True)
+
+
+def all_hepatofusion_metrics(
+    y: np.ndarray, probs: np.ndarray, pred: np.ndarray, K: int
+) -> Dict[str, float]:
+    """Compute full HepatoFusion metric suite (QWK, MAE, within-1, acc, macro-F1, AUROC, ECE, Brier)."""
+    from sklearn.metrics import f1_score as sk_f1, roc_auc_score as sk_auroc
+
+    y = np.asarray(y, dtype=int).ravel()
+    pred = np.asarray(pred, dtype=int).ravel()
+    probs = np.asarray(probs, dtype=float)
+    out: Dict[str, float] = {
+        "acc": float((pred == y).mean()),
+        "macro_f1": float(
+            sk_f1(y, pred, average="macro", labels=list(range(K)), zero_division=0)
+        ),
+        "qwk": qwk_np(y, pred, K),
+        "mae": float(np.abs(pred - y).mean()),
+        "within1": float((np.abs(pred - y) <= 1).mean()),
+        "ece": ece_score(probs, y),
+        "brier": float(((probs - np.eye(K)[y]) ** 2).sum(1).mean()),
+    }
+    try:
+        out["auroc"] = float(
+            sk_auroc(y, probs, multi_class="ovr", labels=list(range(K)))
+        )
+    except Exception:
+        out["auroc"] = float("nan")
+    return out
