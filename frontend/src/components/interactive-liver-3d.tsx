@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useMemo, useRef, useState, useEffect } from "react";
+import React, { Suspense, useMemo, useRef, useState, useEffect, useSyncExternalStore } from "react";
 import { Canvas } from "@react-three/fiber";
 import {
   OrbitControls,
@@ -40,16 +40,16 @@ export const CLINICAL_MARKERS: MarkerInfo[] = [
     id: "right-lobe",
     name: "Right Hepatic Lobe (Seg V–VIII)",
     pos: [0.72, 0.24, 0.18],
-    risk: "98.4% Cirrhosis Activation",
-    description: "Dominant right lobular volume showing micro-nodular parenchymal stiffness",
+    risk: "Anatomical landmark",
+    description: "Right lobe – usual FibroScan / ultrasound sampling window (segments V–VIII)",
     color: "#EF4444",
   },
   {
     id: "left-lobe",
     name: "Left Lateral Lobe (Seg II–III)",
     pos: [-0.75, -0.05, 0.12],
-    risk: "64.7% Fatty Infiltration",
-    description: "Tapering lateral margin exhibiting acoustic attenuation",
+    risk: "Anatomical landmark",
+    description: "Left lateral lobe (segments II–III)",
     color: "#F59E0B",
   },
   {
@@ -64,7 +64,7 @@ export const CLINICAL_MARKERS: MarkerInfo[] = [
     id: "porta-hepatis",
     name: "Porta Hepatis & Portal Vein",
     pos: [-0.08, -0.32, 0.15],
-    risk: "Elevated Portal Pressure",
+    risk: "Vascular landmark",
     description: "Vascular confluence & main portal trunk entering visceral hilum",
     color: "#06B6D4",
   },
@@ -103,7 +103,7 @@ for (let i = 0; i < 256; i++) {
     LUT_G[i] = 0.85 * (1 - k) + 0.40 * k;
     LUT_B[i] = 0.10 * (1 - k) + 0.04 * k;
   } else {
-    // 0.75–1.00: Severe Cirrhosis Lesion Core (Blazing crimson red hotspot)
+    // 0.75–1.00: highest attention (crimson)
     const k = (t - 0.75) / 0.25;
     LUT_R[i] = 0.98 * (1 - k) + 1.0 * k;
     LUT_G[i] = 0.40 * (1 - k) + 0.08 * k;
@@ -482,6 +482,8 @@ export interface InteractiveLiver3DProps {
   onSegmentFocus?: (segment: MarkerInfo | null) => void;
 }
 
+const noopSubscribe = () => () => {};
+
 export function InteractiveLiver3D({
   height = 540,
   initialMode = "gradcam",
@@ -494,7 +496,8 @@ export function InteractiveLiver3D({
   compact = false,
   onSegmentFocus,
 }: InteractiveLiver3DProps) {
-  const [mounted, setMounted] = useState(false);
+  // true only in the browser (the WebGL canvas cannot render on the server)
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [internalViewMode, setInternalViewMode] = useState<ViewMode>(initialMode);
   const viewMode = controlledMode !== undefined ? controlledMode : internalViewMode;
 
@@ -509,10 +512,6 @@ export function InteractiveLiver3D({
 
   const effectiveHeatmap =
     controlledHeatmap !== undefined ? controlledHeatmap : internalHeatmap;
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Switch to gradcam ONLY when the user actively changes the slider value!
   const prevHeatmapRef = useRef<number | undefined>(controlledHeatmap);
@@ -693,7 +692,7 @@ export function InteractiveLiver3D({
           <span className="text-slate-600">→</span>
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[#EF4444] shadow-[0_0_5px_#EF4444]" />
-            <span className="text-red-400 font-semibold">Cirrhosis Lesion Core</span>
+            <span className="text-red-400 font-semibold">Highest model attention</span>
           </div>
         </div>
       )}

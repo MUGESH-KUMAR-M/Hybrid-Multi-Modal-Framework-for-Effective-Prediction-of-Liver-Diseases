@@ -28,7 +28,7 @@ export function DashboardShell({
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [currentPatient, setCurrentPatient] = useState("Patient 104 (Primary Case)");
+  const [currentPatient, setCurrentPatient] = useState("Demo case A");
 
   const navItems = [
     {
@@ -175,15 +175,15 @@ export function DashboardShell({
                   </div>
                   <div className="mt-3 space-y-2.5 text-xs">
                     <div className="p-2.5 rounded-xl bg-red-950/20 border border-red-500/20">
-                      <p className="font-semibold text-red-400">High Risk Alert</p>
+                      <p className="font-semibold text-red-400">Demo data notice</p>
                       <p className="text-slate-300 text-[11px] mt-0.5">
-                        Patient 104: Bilirubin 2.4 mg/dL exceeds threshold. Cirrhosis Stage 3.
+                        Phase 1 demo: the images are public focal-lesion ultrasound images (AUL), not NAFLD patients. Outputs are not clinical results.
                       </p>
                     </div>
                     <div className="p-2.5 rounded-xl bg-teal-950/20 border border-teal-500/20">
-                      <p className="font-semibold text-teal-400">CSG-Fusion Updated</p>
+                      <p className="font-semibold text-teal-400">Phase 2 in progress</p>
                       <p className="text-slate-300 text-[11px] mt-0.5">
-                        Cross-modal attention weights synchronized across 5 CV folds.
+                        NAFLD detection + fibrosis triage, validated on NHANES 2021–23, will replace this demo (API v3).
                       </p>
                     </div>
                   </div>
@@ -207,9 +207,9 @@ export function DashboardShell({
                     Active Cohort Patient
                   </div>
                   {[
-                    { id: "104", name: "Patient 104 (Primary Case)", tag: "Cirrhosis F3 · High" },
-                    { id: "082", name: "Patient 082 (Early Fibrosis)", tag: "Fibrosis F1 · Low" },
-                    { id: "215", name: "Patient 215 (Steatohepatitis)", tag: "Steatosis S2 · Med" },
+                    { id: "A", name: "Demo case A", tag: "Higher-risk profile" },
+                    { id: "B", name: "Demo case B", tag: "Low-risk profile" },
+                    { id: "C", name: "Demo case C", tag: "Steatosis profile" },
                   ].map((p) => (
                     <button
                       key={p.id}
@@ -218,7 +218,7 @@ export function DashboardShell({
                         setStatusDropdownOpen(false);
                       }}
                       className={`flex w-full items-center justify-between px-3 py-2 text-xs rounded-lg transition ${
-                        currentPatient.includes(p.id)
+                        currentPatient === p.name
                           ? "bg-teal-950/60 text-teal-300 font-medium border border-teal-500/30"
                           : "text-slate-300 hover:bg-slate-800/60"
                       }`}
@@ -227,7 +227,7 @@ export function DashboardShell({
                         <div>{p.name}</div>
                         <div className="text-[10px] text-slate-400">{p.tag}</div>
                       </div>
-                      {currentPatient.includes(p.id) && (
+                      {currentPatient === p.name && (
                         <CheckCircle size={14} weight="fill" className="text-teal-400" />
                       )}
                     </button>
@@ -239,7 +239,14 @@ export function DashboardShell({
         </header>
 
         {/* Page Main Content */}
-        <main className="flex-1 p-8 min-w-0">{children}</main>
+        <main className="flex-1 p-8 min-w-0">
+          <div role="note" className="mb-6 rounded-xl border border-amber-500/30 bg-amber-950/20 px-4 py-2.5 text-xs text-amber-200">
+            <strong className="text-amber-300">Phase 1 demo – provenance case study.</strong> The bundled images are public
+            focal-lesion ultrasound images (AUL), not NAFLD patients, so the outputs below are not clinical evidence. Validated
+            Phase 2 results: docs/Phase2_Technical_Document.pdf.
+          </div>
+          {children}
+        </main>
       </div>
 
       {/* Settings Modal */}

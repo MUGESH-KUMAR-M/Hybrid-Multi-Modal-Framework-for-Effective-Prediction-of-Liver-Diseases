@@ -30,8 +30,8 @@ import defaultEvaluationMetrics from "@/data/evaluation_metrics.json";
 const CLINICAL_PRESETS = [
   {
     id: "cirrhosis_unseen",
-    label: "Severe Cirrhosis (High Risk)",
-    tag: "Pathology: Stage 3/4 Cirrhosis",
+    label: "Higher-risk profile (demo)",
+    tag: "Demo image: AUL focal-lesion scan",
     badgeColor: "border-red-500/40 bg-red-950/40 text-red-300",
     imagePreview: "/unseen_scans/unseen_cirrhosis.png",
     biomarkers: {
@@ -50,8 +50,8 @@ const CLINICAL_PRESETS = [
   },
   {
     id: "steatosis_unseen",
-    label: "Steatohepatitis (Moderate Risk)",
-    tag: "Pathology: Moderate Steatosis",
+    label: "Moderate-risk profile (demo)",
+    tag: "Demo image: AUL focal-lesion scan",
     badgeColor: "border-amber-500/40 bg-amber-950/40 text-amber-300",
     imagePreview: "/unseen_scans/unseen_steatosis.png",
     biomarkers: {
@@ -70,8 +70,8 @@ const CLINICAL_PRESETS = [
   },
   {
     id: "normal_unseen",
-    label: "Healthy Control (Baseline)",
-    tag: "Pathology: Normal Hepatic Tissue",
+    label: "Low-risk profile (demo)",
+    tag: "Demo image: AUL normal-liver scan",
     badgeColor: "border-teal-500/40 bg-teal-950/40 text-teal-300",
     imagePreview: "/unseen_scans/unseen_normal.png",
     biomarkers: {

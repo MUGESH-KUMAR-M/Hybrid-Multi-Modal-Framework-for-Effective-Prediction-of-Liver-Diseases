@@ -183,7 +183,7 @@ export default function Liver3DPage() {
               <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400 pt-0.5">
                 <span className="text-emerald-400">Low (Healthy)</span>
                 <span className="text-amber-400">Moderate (50%)</span>
-                <span className="text-red-400">High (Cirrhosis)</span>
+                <span className="text-red-400">High</span>
               </div>
             </div>
           </div>
