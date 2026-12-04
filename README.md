@@ -1,7 +1,12 @@
-# A Hybrid Multi-Modal Framework for Effective Prediction of Liver Disease (NAFLD)
+# A Hybrid Multi-Modal Framework for Effective Prediction of Liver Disease
+### Survival prognosis of hepatocellular carcinoma after TACE from paired CT and clinical data
 
-Explainable, externally validated **NAFLD detection** and **fibrosis triage** from routine blood markers, with an
-ultrasound image branch and long-term risk context.
+Predicts, for an adult with hepatocellular carcinoma (HCC) after a first TACE, a risk score and the probability of
+being alive at 1, 2 and 3 years. The model is built from CT images, blood tests and survival recorded for the same
+patients, and is compared with the existing scores (mHAP-II, ALBI-TAE, HAP, six-and-twelve).
+
+*Title changed on 2026-12-04, from "…Prediction of Liver Disease (NAFLD)", when the project moved to paired data only.
+Folder and GitHub repository names are unchanged.*
 
 B.Tech AI & Data Science final-year project, Sri Krishna College of Technology. Phase 2 runs from Dec 2026 to Apr 2027.
 

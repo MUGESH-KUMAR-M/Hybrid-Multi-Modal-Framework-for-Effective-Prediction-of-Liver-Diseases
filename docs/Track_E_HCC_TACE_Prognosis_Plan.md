@@ -14,7 +14,8 @@ everything marked **to verify** is not yet confirmed and must not be claimed.*
 
 ## 1. Why this track
 
-- The thesis title is "…Prediction of Liver Diseases". The Phase 1 panel asked for feature fusion to be shown, and the
+- Thesis title (since 2026-12-04): "A Hybrid Multi-Modal Framework for Effective Prediction of Liver Disease: Survival
+  prognosis of hepatocellular carcinoma after TACE from paired CT and clinical data". The Phase 1 panel asked for feature fusion to be shown, and the
   NAFLD route cannot validate fusion because there is no public NAFLD dataset with same-patient images + labs.
 - Hepatocellular carcinoma (HCC) treated with transarterial chemo-embolisation (TACE) has **two open, paired
   datasets**: pre-treatment CT + labs + survival for the same patients. One is used to develop the model and the
