@@ -175,3 +175,33 @@ model it equals log tumour − log liver.
 
 **Still blocked:** the HCC-TACE-Seg clinical spreadsheet. On 2026-12-04 the TCIA website timed out while the NBIA
 image API worked. Image download: 483/677 series. WAW-TACE CT zip: resumed (about 3.8 of 10.4 GB).
+
+## 11. Full fusion: CT texture + early vs late fusion, internal (2026-12-04)
+
+`scripts/run_hcc_fusion.py` → `results/hcc_tace/fusion.{md,json}`. Pre-specified in the script docstring before running.
+
+- **CT block:** the 4 shape/volume features (§10) + 5 PCA components of 93 tumour intensity/texture radiomics from the
+  **arterial phase** (phase 1 = the phase with hand-drawn tumour masks; phase codes inferred from mean tumour HU:
+  0 native 39, 1 arterial 69, 2 portal 82, 3 delayed 69). Arterial 219, portal fallback 12, missing 2. Yeo-Johnson,
+  scaling and PCA are fitted inside each training fold (89 % of texture variance kept).
+- **Early fusion** = one penalised Cox on compact + CT. **Late fusion** = stacking of the two branch risks, with branch
+  risks computed out-of-fold inside the training fold.
+
+| model (10 × 5-fold CV) | Harrell C [95 % CI] | AUC 1 / 2 / 3 y |
+|---|---|---|
+| compact Cox (clinical) | 0.671 [0.625, 0.714] | 0.736 / 0.723 / 0.714 |
+| CT-only Cox | 0.550 [0.500, 0.600] | 0.562 / 0.564 / 0.568 |
+| early fusion | 0.650 [0.610, 0.697] | 0.713 / 0.693 / 0.685 |
+| late fusion | 0.665 [0.624, 0.709] | 0.730 / 0.715 / 0.705 |
+| mHAP-II | 0.637 [0.581, 0.672] | 0.724 / 0.698 / 0.657 |
+
+- ΔC late fusion − compact: [−0.011, +0.004]; early fusion − compact: [−0.037, +0.004]; late − early: [−0.002, +0.028].
+- **E1 and E3 are not supported internally.** CT alone carries weak prognostic signal (C 0.55). Late fusion protects
+  the clinical model from CT noise better than early fusion (it is always lower than compact Cox by only 0.006 on
+  average), but it adds nothing.
+- Reading for the thesis: the fusion is built and validated correctly on truly paired data. With n = 233 the
+  CT-derived information that predicts survival is already in the radiologist's tumour size and lesion count.
+  **The compact clinical Cox stays the primary model.** Late fusion is the multimodal model carried to the external
+  test, so E1 gets one confirmatory answer on HCC-TACE-Seg (after re-extracting radiomics with the same settings).
+- Still open: frozen CT encoder features (needs the CT zips; WAW-TACE CT download is still running) and the
+  HCC-TACE-Seg clinical spreadsheet.
