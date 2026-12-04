@@ -100,8 +100,8 @@ def run_benchmark(
 
     seed_all(seed)
 
-    nafld_root = Path("data/archive_unpaired/raw/nafld_ultrasound/NFLD_UltraSound_Image_&_Clinical_Dataset")
-    paired_csv = Path("data/archive_unpaired/processed/hepatofusion_nafld_paired.csv")
+    nafld_root = Path("data/raw/nafld_ultrasound/NFLD_UltraSound_Image_&_Clinical_Dataset")
+    paired_csv = Path("data/processed/hepatofusion_nafld_paired.csv")
     if not demo_mode and not paired_csv.exists():
         if nafld_root.exists():
             prepare_nafld_pairs(nafld_root, paired_csv)

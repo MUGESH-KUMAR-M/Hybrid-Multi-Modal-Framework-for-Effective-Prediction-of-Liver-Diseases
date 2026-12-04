@@ -12,8 +12,8 @@ seed: 42
 # Data
 # ------------------------------------------------------------------------------
 data:
-  raw_dir: data/archive_unpaired/raw
-  processed_dir: data/archive_unpaired/processed
+  raw_dir: data/raw
+  processed_dir: data/processed
   # Tabular clinical features (order matters for tokenization & SHAP)
   tabular_features:
     - Drug

@@ -1,28 +1,22 @@
-# A Hybrid Multi-Modal Framework for Effective Prediction of Liver Disease
-### Survival prognosis of hepatocellular carcinoma after TACE from paired CT and clinical data
+# A Hybrid Multi-Modal Framework for Effective Prediction of Liver Disease (NAFLD)
 
-Predicts, for an adult with hepatocellular carcinoma (HCC) after a first TACE, a risk score and the probability of
-being alive at 1, 2 and 3 years. The model is built from CT images, blood tests and survival recorded for the same
-patients, and is compared with the existing scores (mHAP-II, ALBI-TAE, HAP, six-and-twelve).
-
-*Title changed on 2026-12-04, from "…Prediction of Liver Disease (NAFLD)", when the project moved to paired data only.
-Folder and GitHub repository names are unchanged.*
+Explainable, externally validated **NAFLD detection** and **fibrosis triage** from routine blood markers, with an
+ultrasound image branch and long-term risk context.
 
 B.Tech AI & Data Science final-year project, Sri Krishna College of Technology. Phase 2 runs from Dec 2026 to Apr 2027.
 
-> **Status (4 Dec 2026): paired data only.** The active pipeline uses only datasets where CT images, blood tests and
-> survival come from the **same patients**: HCC after TACE (Track E): WAW-TACE (233 patients, development) and
-> TCIA HCC-TACE-Seg (105 patients, external test). All unpaired NAFLD data was moved to
-> [data/archive_unpaired/](data/archive_unpaired/README.md). Plan and results:
-> [docs/Track_E_HCC_TACE_Prognosis_Plan.md](docs/Track_E_HCC_TACE_Prognosis_Plan.md).
+> **Status (4 Dec 2026):** the NAFLD tracks (A–D) are the main project. **Track E** is the paired multimodal part:
+> hepatocellular carcinoma after TACE, where CT, blood tests and survival come from the **same patients** (WAW-TACE,
+> 233 patients, development; TCIA HCC-TACE-Seg, 105 patients, external test). No public NAFLD dataset has paired
+> images and blood tests, so image + clinical fusion is validated on Track E. Plans:
+> [docs/Semester8_Phase2_Plan_v3.md](docs/Semester8_Phase2_Plan_v3.md) (NAFLD) and
+> [docs/Track_E_HCC_TACE_Prognosis_Plan.md](docs/Track_E_HCC_TACE_Prognosis_Plan.md) (paired).
 >
 > | Track E (WAW-TACE, internal 10 × 5-fold CV) | Harrell C [95 % CI] |
 > |---|---|
 > | **compact clinical Cox** (ALBI, log AFP, largest diameter, multifocal) | **0.671 [0.625, 0.714]** |
 > | compact + CT shape/volume | 0.661 (CT adds nothing: ΔC [−0.024, +0.007]) |
 > | mHAP-II (best existing score) | 0.637 [0.579, 0.673] |
->
-> The NAFLD sections below describe the archived Phase 2 work (kept for the record).
 
 ## Why Phase 2 differs from Phase 1
 

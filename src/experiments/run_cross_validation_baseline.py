@@ -52,7 +52,7 @@ class SimpleMultimodalDataset(Dataset):
         self.resolved_paths = []
         for _, row in self.df.iterrows():
             pid = str(row.get("ID", row.get("patient_id", "")))
-            npy_p = PROJECT_ROOT / "data" / "archive_unpaired" / "processed" / "nafld_images" / f"{pid}_processed.npy"
+            npy_p = PROJECT_ROOT / "data" / "processed" / "nafld_images" / f"{pid}_processed.npy"
             if npy_p.exists():
                 self.resolved_paths.append(str(npy_p))
             else:
@@ -279,7 +279,7 @@ def run_multi_seed_and_cross_validation():
     device = get_device()
 
     # Load complete 86-patient dataset
-    df_all = pd.read_csv(PROJECT_ROOT / "data" / "archive_unpaired" / "processed" / "nafld_paired.csv")
+    df_all = pd.read_csv(PROJECT_ROOT / "data" / "processed" / "nafld_paired.csv")
     dataset_info = resolve_experiment_dataset(cfg, require_train=True, require_test=True)
     feature_names = list(dataset_info["feature_names"])
 

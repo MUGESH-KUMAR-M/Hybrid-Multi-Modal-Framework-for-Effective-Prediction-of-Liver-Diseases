@@ -243,7 +243,7 @@ _add(Dataset(
                    "85549c8cd53b628672501c00c7ecdcf85a317122be8a85eea2f8f5f5c517b848"),
     ],
     access_note="Dryad file downloads need a login (API bearer token). Download the dataset zip from the landing "
-                "page, unzip both files into data/archive_unpaired/raw/wuhan_nafld/ unchanged; prepare_external_datasets.py "
+                "page, unzip both files into data/raw/wuhan_nafld/ unchanged; prepare_external_datasets.py "
                 "checks their SHA-256.",
 ))
 
@@ -318,7 +318,7 @@ _add(Dataset(
     modality="87 images + 87-row table", source="Mendeley Data", landing_page="https://data.mendeley.com/datasets/6rg4hk6728/4",
     licence="CC BY 4.0", citation="Hoque M, Saha G, et al. Mendeley Data, doi:10.17632/6rg4hk6728.4",
     decision="excluded",
-    decision_reason="Not valid NAFLD data (see provenance audit). The repo copy stays in data/archive_unpaired/raw/nafld_ultrasound "
+    decision_reason="Not valid NAFLD data (see provenance audit). The repo copy stays in data/raw/nafld_ultrasound "
                     "because the existing notebook, API and UI depend on it; it must not be cited as evidence.",
     files=[RemoteFile("NFLD_UltraSound_Image_&_Clinical_Dataset.zip",
                       "https://data.mendeley.com/public-files/datasets/6rg4hk6728/files/06c3af47-8e47-4b0f-b47e-e0901aa3327b/file_downloaded",

@@ -22,7 +22,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
-PROC = ROOT / "data" / "archive_unpaired" / "processed" / "nafld_cohorts"
+PROC = ROOT / "data" / "processed" / "nafld_cohorts"
 OUT = ROOT / "results" / "external"
 
 SEED = 42
