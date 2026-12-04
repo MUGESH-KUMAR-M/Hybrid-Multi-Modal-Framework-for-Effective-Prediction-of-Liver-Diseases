@@ -217,3 +217,41 @@ Checked on the clinical table's **input columns only**; outcomes stay unopened u
 - Forbidden as inputs (post-TACE or outcome): `ttp`, `censored_0_progressed_1`, `os`, `death_1_*`, `interval_fu`, all
   `c_*_easl/recist/mrecist*`.
 - Pairing check before use: SEG tumour diameter vs `tr_size` where present (53 patients).
+
+## 12. Shared CT measurement, transport model frozen (2026-12-04)
+
+**CT measurement** (`src/hcc/ct_measure.py`, `scripts/build_hcc_ct_measurements.py` → `results/hcc_tace/ct_measurements.md`).
+One implementation for both cohorts: largest in-plane Feret diameter of the largest tumour, tumour volume, component
+count. WAW-TACE masks are one NRRD per tumour and some have their own grid (cropped/resampled, non-axial direction), so
+each is reoriented to LPS and measured in its own grid. HCC-TACE-Seg: segment "Mass" of the DICOM-SEG, frames placed on
+the slice grid by z position (gaps kept), axial orientation checked.
+
+| check (inputs only) | result |
+|---|---|
+| patients measured | WAW 233/233, HCC-TACE-Seg 105/105 (every SEG on the earlier, pre-TACE study) |
+| WAW mask diameter vs radiologist `lesion1_diameter` | Spearman 0.87, median ratio 1.10 |
+| WAW mask diameter vs supplied pyradiomics Maximum2DDiameterSlice | Spearman 0.69 (their "largest tumour" mask/phase differs from the hand-drawn file used here) |
+| HCC-TACE-Seg SEG diameter vs sheet `tr_size` (n = 53) | Spearman 0.65, median ratio 1.25 |
+| median diameter | WAW 51 mm, HCC-TACE-Seg 71 mm (more advanced cohort: BCLC C 63 %) |
+
+**Transport model** (`scripts/run_hcc_transport_model.py` → `results/hcc_tace/transport_model.md`), pre-specified in §11.
+
+| model (WAW-TACE, 10 × 5-fold CV) | Harrell C [95 % CI] | AUC 1 / 2 / 3 y |
+|---|---|---|
+| transport Cox (Child-Pugh B/C, log AFP, CT-mask diameter, multifocal) | 0.648 [0.604, 0.694] | 0.730 / 0.709 / 0.665 |
+| same with radiologist diameter | 0.643 [0.597, 0.690] | 0.693 / 0.699 / 0.681 |
+| compact Cox (ALBI; not transportable) | 0.671 [0.628, 0.714] | 0.736 / 0.723 / 0.714 |
+| mHAP-II | 0.637 [0.579, 0.673] | 0.724 / 0.698 / 0.657 |
+
+- Mask diameter works as well as the radiologist's (ΔC [−0.016, +0.022]), so CT supplies a transportable input.
+- Losing ALBI costs about 0.02 C (ΔC vs compact [−0.051, +0.009]); this is the price of transport.
+- **Frozen bundle:** `results/hcc_tace/transport_cox_bundle.json`, SHA-256
+  `279d56bcd26d98e6ca114f91cb6e6a8096568f1bcf9473552d8d37a34b576a38` (also in `config/frozen_bundles.json`, checked by
+  `tests/test_hcc_tcia.py`). HR per SD: Child-Pugh B/C 1.18, log AFP 1.28, diameter 1.33, multifocal 1.14.
+- HCC-TACE-Seg outcomes are split into a read-only sealed file and **not opened**. The single external run waits until
+  the CT-fusion model (radiomics re-extracted with one pipeline, or frozen Merlin CT-encoder features) is frozen too,
+  so both are evaluated in the same, only, opening.
+
+**Next:** (1) WAW-TACE CT zips → frozen CT encoder (Merlin, public abdominal-CT weights, `stanfordmimi/Merlin`) +
+re-extracted radiomics on both cohorts; (2) freeze the fusion model; (3) one external run: transport Cox, fusion,
+Child-Pugh, BCLC, CLIP, Okuda on HCC-TACE-Seg (OS weeks × 7 → days).

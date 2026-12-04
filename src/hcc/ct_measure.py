@@ -69,13 +69,14 @@ def measure(tumour: np.ndarray, spacing_zyx, liver: Optional[np.ndarray] = None)
 
 # ------------------------------------------------------------------------------------------------ WAW-TACE (NRRD)
 def read_nrrd_bytes(raw: bytes):
-    """-> (array z,y,x, spacing z,y,x). SimpleITK reads from a file, so a temporary file is used."""
+    """-> (array z,y,x, spacing z,y,x), reoriented to LPS so the first array axis is always axial.
+    SimpleITK reads from a file, so a temporary file is used."""
     import tempfile
 
     import SimpleITK as sitk
     with tempfile.NamedTemporaryFile(suffix=".nrrd") as f:
         f.write(raw); f.flush()
-        img = sitk.ReadImage(f.name)
+        img = sitk.DICOMOrient(sitk.ReadImage(f.name), "LPS")
     sx, sy, sz = img.GetSpacing()
     return sitk.GetArrayFromImage(img), (sz, sy, sx)
 
@@ -92,18 +93,18 @@ def waw_tumour_masks(zip_path) -> Dict[Tuple[int, int], list]:
 
 
 def measure_waw_phase(zip_path, members) -> Dict[str, float]:
-    """All tumours of one patient-phase are merged onto one grid (they share the CT geometry)."""
+    """WAW-TACE stores one mask file per tumour, and files of one patient-phase can have different grids (some are
+    cropped or resampled). Each tumour is therefore measured in its own grid; the largest tumour is the file with the
+    largest volume, volumes are summed, and the tumour count is the number of files with >= 0.1 mL."""
     with zipfile.ZipFile(zip_path) as z:
-        arrs = [read_nrrd_bytes(z.read(m)) for m in members]
-    shape, spacing = arrs[0][0].shape, arrs[0][1]
-    union = np.zeros(shape, bool)
-    for a, s in arrs:
-        if a.shape != shape or not np.allclose(s, spacing, atol=1e-3):
-            raise ValueError(f"mask geometry differs within one patient-phase: {members}")
-        union |= a > 0
-    m = measure(union, spacing)
-    m["n_mask_files"] = len(members)
-    return m
+        per = [measure(*read_nrrd_bytes(z.read(m))) for m in members]
+    vols = np.array([p["tumour_volume_ml"] for p in per])
+    big = per[int(np.argmax(vols))]
+    return {"n_tumour_components": int(sum(p["n_tumour_components"] > 0 for p in per)),
+            "tumour_volume_ml": float(vols.sum()),
+            "max_axial_diameter_mm": big["max_axial_diameter_mm"],
+            "largest_tumour_volume_ml": big["largest_tumour_volume_ml"],
+            "liver_volume_ml": np.nan, "n_mask_files": len(members)}
 
 
 # --------------------------------------------------------------------------------------------- HCC-TACE-Seg (SEG)
@@ -116,16 +117,24 @@ def read_seg(raw: bytes) -> Tuple[Dict[str, np.ndarray], Tuple[float, float, flo
     labels = {int(s.SegmentNumber): str(s.SegmentLabel) for s in d.SegmentSequence}
     px = d.pixel_array.reshape(int(d.NumberOfFrames), int(d.Rows), int(d.Columns))
     pf = d.PerFrameFunctionalGroupsSequence
+    sh = d.SharedFunctionalGroupsSequence[0]
+    iop = np.array(sh.PlaneOrientationSequence[0].ImageOrientationPatient, float)
+    if not np.allclose(np.abs(iop), [1, 0, 0, 0, 1, 0], atol=1e-3):
+        raise ValueError(f"SEG is not axial: ImageOrientationPatient {iop}")
     seg_no = np.array([int(f.SegmentIdentificationSequence[0].ReferencedSegmentNumber) for f in pf])
     z = np.array([float(f.PlanePositionSequence[0].ImagePositionPatient[2]) for f in pf])
     zs = np.unique(np.round(z, 3))
-    dz = float(np.median(np.diff(zs))) if len(zs) > 1 else float(
-        d.SharedFunctionalGroupsSequence[0].PixelMeasuresSequence[0].SliceThickness)
-    row, col = (float(v) for v in d.SharedFunctionalGroupsSequence[0].PixelMeasuresSequence[0].PixelSpacing)
-    zi = np.searchsorted(zs, np.round(z, 3))
+    gaps = np.diff(zs)
+    sbs = getattr(sh.PixelMeasuresSequence[0], "SpacingBetweenSlices", None)
+    # slice step = smallest gap between frames (frames exist only where a segment is present, so gaps can be larger)
+    dz = float(sbs) if sbs else (float(gaps.min()) if len(gaps) else float(sh.PixelMeasuresSequence[0].SliceThickness))
+    row, col = (float(v) for v in sh.PixelMeasuresSequence[0].PixelSpacing)
+    zi = np.rint((z - zs[0]) / dz).astype(int)
+    if np.abs((z - zs[0]) / dz - zi).max() > 0.05:
+        raise ValueError("SEG frames are not on a regular slice grid")
     out = {}
     for num, lab in labels.items():
-        vol = np.zeros((len(zs), px.shape[1], px.shape[2]), bool)
+        vol = np.zeros((zi.max() + 1, px.shape[1], px.shape[2]), bool)
         for k in np.nonzero(seg_no == num)[0]:
             vol[zi[k]] |= px[k] > 0
         out[lab] = vol

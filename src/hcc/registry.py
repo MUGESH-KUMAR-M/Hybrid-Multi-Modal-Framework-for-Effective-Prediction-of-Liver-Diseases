@@ -48,14 +48,15 @@ DATASETS: Dict[str, HCCDataset] = {
         patients=105,
         content="677 series: 572 CT + 105 DICOM-SEG (liver, viable/necrotic tumour, vessels, aorta); "
                 "2 studies per patient (pre- and post-TACE); single-tumour patients only; ~28.6 GB",
-        outcomes="overall survival and time-to-progression (clinical spreadsheet on the TCIA collection page)",
+        outcomes="overall survival and time-to-progression in weeks (clinical table, sealed until the external run)",
         licence="CC BY 4.0 (per TCIA series metadata)",
         citation="Moawad AW, Fuentes D, et al. Sci Data 2023;10:33 (doi:10.1038/s41597-023-01928-3); "
                  "data doi:10.7937/TCIA.5FNA-0924",
         landing_page="https://doi.org/10.7937/TCIA.5FNA-0924",
         local_dir="data/raw/hcc_tace_seg",
         notes=["Only the PRE-procedural study may be used as input; the post-TACE study shows the treatment result.",
-               "Clinical spreadsheet still to be downloaded (TCIA web site did not respond on 2026-12-03)."],
+               "Clinical table: NCI IDC v25 export (TCIA web site unreachable); see src/hcc/tcia.py.",
+               "About half multinodular (53/105); no albumin/bilirubin/INR; tumour size 53/105 -> measured from SEG."],
     ),
 }
 

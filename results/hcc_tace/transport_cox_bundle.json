@@ -1,0 +1,73 @@
+{
+ "model": "Track E transport Cox",
+ "features": [
+  "child_pugh_bc",
+  "log10_afp",
+  "log2_mask_diameter",
+  "multifocal"
+ ],
+ "mean": {
+  "child_pugh_bc": 0.111588,
+  "log10_afp": 1.655138,
+  "log2_mask_diameter": 5.646159,
+  "multifocal": 0.360515
+ },
+ "sd": {
+  "child_pugh_bc": 0.315537,
+  "log10_afp": 1.265575,
+  "log2_mask_diameter": 0.712367,
+  "multifocal": 0.481184
+ },
+ "coef_per_sd": {
+  "child_pugh_bc": 0.164928,
+  "log10_afp": 0.245951,
+  "log2_mask_diameter": 0.283742,
+  "multifocal": 0.128519
+ },
+ "hazard_ratio_per_sd": {
+  "child_pugh_bc": 1.179,
+  "log10_afp": 1.279,
+  "log2_mask_diameter": 1.328,
+  "multifocal": 1.137
+ },
+ "penalizer": 0.1,
+ "baseline_survival_at_mean": {
+  "1y": 0.7465472876164536,
+  "2y": 0.5356968642429292,
+  "3y": 0.3968763882547179
+ },
+ "train_n": 233,
+ "train_events": 170,
+ "train_lp_percentiles": [
+  -1.0115,
+  -0.4985,
+  -0.345,
+  -0.2423,
+  -0.1324,
+  -0.0323,
+  0.0581,
+  0.185,
+  0.3818,
+  0.598,
+  1.417
+ ],
+ "training_ranges_p1_p99": {
+  "child_pugh_bc": [
+   0.0,
+   1.0
+  ],
+  "log10_afp": [
+   0.033,
+   4.873
+  ],
+  "log2_mask_diameter": [
+   4.045,
+   7.29
+  ],
+  "multifocal": [
+   0.0,
+   1.0
+  ]
+ },
+ "note": "WAW-TACE only. Diameter from the CT tumour mask (src/hcc/ct_measure.py). Frozen before any HCC-TACE-Seg outcome is opened."
+}
