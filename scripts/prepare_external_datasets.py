@@ -5,8 +5,8 @@
     python scripts/prepare_external_datasets.py --audit      # + reproduce the Mendeley provenance audit
                                                              #   (AUL + Mendeley v4 go to a temp folder, deleted after)
 Layout
-    data/raw/<dataset>/                        verified original files (+ olmsted_nafld/nafld.rda, byra/frames/*.png)
-    data/processed/nafld_cohorts/*.csv         analysis tables (git-ignored; regenerate with this script)
+    data/archive_unpaired/raw/<dataset>/                        verified original files (+ olmsted_nafld/nafld.rda, byra/frames/*.png)
+    data/archive_unpaired/processed/nafld_cohorts/*.csv         analysis tables (git-ignored; regenerate with this script)
 Outputs
     results/external/dataset_validation.json   registry decisions + quality profile + leakage checks (+ audit)
     results/external/provenance_audit_mendeley_vs_aul.csv   (only with --audit)
@@ -36,7 +36,7 @@ from src.external_data.wuhan import build_wuhan  # noqa: E402
 PROCESSED = PROCESSED_ROOT
 BYRA_FRAMES = raw_dir("byra") / "frames"
 RESULTS = REPO / "results" / "external"
-MENDELEY_V3_IMAGES = REPO / "data/raw/nafld_ultrasound/NFLD_UltraSound_Image_&_Clinical_Dataset/images"
+MENDELEY_V3_IMAGES = REPO / "data/archive_unpaired/raw/nafld_ultrasound/NFLD_UltraSound_Image_&_Clinical_Dataset/images"
 
 
 def nafld_tables():

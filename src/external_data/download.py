@@ -1,6 +1,6 @@
 """Checksum-verified download of the registered external datasets.
 
-Files go to data/raw/<key>/<name>. A file that already exists with the
+Files go to data/archive_unpaired/raw/<key>/<name>. A file that already exists with the
 registered SHA-256 is not downloaded again; a file with a different hash is never
 silently accepted (it is reported, and re-downloaded only with `force=True`).
 
@@ -20,9 +20,9 @@ from typing import Dict, List, Optional
 from .registry import Dataset, RemoteFile, downloadable
 
 REPO = Path(__file__).resolve().parents[2]
-RAW_ROOT = REPO / "data" / "raw"                       # verified original files, one folder per dataset
-PROCESSED_ROOT = REPO / "data" / "processed" / "nafld_cohorts"
-FEATURES_ROOT = REPO / "data" / "processed" / "features"
+RAW_ROOT = REPO / "data" / "archive_unpaired" / "raw"                       # verified original files, one folder per dataset
+PROCESSED_ROOT = REPO / "data" / "archive_unpaired" / "processed" / "nafld_cohorts"
+FEATURES_ROOT = REPO / "data" / "archive_unpaired" / "processed" / "features"
 USER_AGENT = "hepatofusion-dataset-fetch/1.0 (research; python-urllib)"
 
 
@@ -80,7 +80,7 @@ def fetch_dataset(ds: Dataset, root: Path = RAW_ROOT, force: bool = False) -> Li
 
 
 def fetch_all(keys: Optional[List[str]] = None, force: bool = False, audit_root: Optional[Path] = None) -> Dict[str, list]:
-    """NAFLD datasets go to data/raw. Audit-only (non-NAFLD) files are fetched only when audit_root is given
+    """NAFLD datasets go to data/archive_unpaired/raw. Audit-only (non-NAFLD) files are fetched only when audit_root is given
     and are written there, never into the project's data folder."""
     out = {}
     for ds in downloadable(keys, audit=audit_root is not None):

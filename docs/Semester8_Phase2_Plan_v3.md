@@ -10,6 +10,11 @@
 | Why v3 | v2 was built on the Mendeley 87-patient set and planned AUL as its external test. Both are now known to be focal-liver-mass images, not NAFLD (87/87 Mendeley images are byte-identical AUL copies). v3 rebuilds the plan on NAFLD datasets that were verified from their original sources. |
 | Ground rule | Every number is read from a result file. Every dataset is in the registry with its URL, SHA-256, licence and decision. Nothing is claimed for a dataset that was not opened. |
 
+
+> **Update 2026-12-03 – Track E added.** N16 (paired NAFLD fusion) is replaced by **Track E: prognosis of HCC after
+> TACE from paired pre-treatment CT + clinical data** (WAW-TACE, 233 patients, development; TCIA HCC-TACE-Seg,
+> 105 patients, external test; both CC BY 4.0). Plan: `docs/Track_E_HCC_TACE_Prognosis_Plan.md`.
+
 ---
 
 ## 1. Objective (kept, made precise)

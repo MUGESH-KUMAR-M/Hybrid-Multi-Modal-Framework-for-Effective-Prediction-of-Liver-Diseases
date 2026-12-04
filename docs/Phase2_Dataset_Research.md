@@ -133,6 +133,7 @@ On 2026-12-02 every registered file was re-hashed against the registry: 34 inclu
 | Dryad doi:10.5061/dryad.b7fs1j3 | Meta-analysis 2×2 tables | Not patient-level |
 | AD-MAGNet (Mendeley 74pp4d9jfg) | Not genuine: contains only the 735 AUL images; 0 of 18,000 catalogued files exist; relabelled public tables | Rejected |
 | SMC-LUD, TCIA B-mode-and-CEUS-Liver | Focal liver lesions | Rejected |
+| WAW-TACE (Zenodo 12741586, CC BY 4.0) | Liver cancer (HCC) multiphase CT + labs, 233 TACE patients; checked 2026-12-03: **0 NAFLD/NASH** etiology (virus 114, alcohol 86, other 33) | Rejected |
 | Zenodo 19407255 ("Influence of BMI on liver ultrasound accuracy") and Zenodo 22686712 ("Ultrasound signs of steatosis in NAFLD") | Labelled "Dataset" but each holds only a short journal-article PDF (191-194.pdf, 88-90.pdf); no images or patient data | Not datasets |
 
 ---

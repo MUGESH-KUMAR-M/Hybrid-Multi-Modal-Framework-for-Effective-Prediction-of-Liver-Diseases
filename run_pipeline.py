@@ -83,7 +83,7 @@ def run_pipeline(
         report = preprocess_all()
         
         # Validate actual file outputs exist and are fresh
-        proc_dir = Path("data/processed")
+        proc_dir = Path("data/archive_unpaired/processed")
         validation_errors = []
         
         # Check for expected CSV files and their freshness

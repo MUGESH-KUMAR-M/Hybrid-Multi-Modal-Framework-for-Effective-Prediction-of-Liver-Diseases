@@ -389,7 +389,7 @@ def run_modality_ablation():
     cfg = load_config(PROJECT_ROOT / "config" / "config.yaml")
     device = get_device()
 
-    df_all = pd.read_csv(PROJECT_ROOT / "data" / "processed" / "nafld_paired.csv")
+    df_all = pd.read_csv(PROJECT_ROOT / "data" / "archive_unpaired" / "processed" / "nafld_paired.csv")
     feature_names = [
         "Age", "Gender(Female=1,Male=2)", "BMI", "Waist_cm",
         "ALT", "AST", "Glucose", "Cholesterol", "LDL", "HDL", "Triglycerides"

@@ -1,0 +1,177 @@
+# Track E – Prognosis of HCC after TACE from paired CT + clinical data
+
+*Addendum to Plan v3 (2026-12-03). Track E replaces N16 ("paired fusion if data arrives"), which no public NAFLD
+dataset could support. Everything marked **verified** was checked from the repository API or the data descriptor;
+everything marked **to verify** is not yet confirmed and must not be claimed.*
+
+## 0. Intended use (fixed 2026-12-03)
+
+- **Population:** adults with hepatocellular carcinoma (HCC) who have just had their **first TACE**.
+- **Output:** a **risk score** for each patient (higher = shorter expected survival) and the **probability of being
+  alive at 1, 2 and 3 years** after that first TACE (overall survival).
+- **Not covered:** it does not predict whether a patient has liver disease, and it does not apply to other liver
+  conditions, other HCC treatments, or NAFLD (Tracks A–D handle NAFLD).
+
+## 1. Why this track
+
+- The thesis title is "…Prediction of Liver Diseases". The Phase 1 panel asked for feature fusion to be shown, and the
+  NAFLD route cannot validate fusion because there is no public NAFLD dataset with same-patient images + labs.
+- Hepatocellular carcinoma (HCC) treated with transarterial chemo-embolisation (TACE) has **two open, paired
+  datasets**: pre-treatment CT + labs + survival for the same patients. One is used to develop the model and the
+  other, from another country, to test it.
+- The question is **prognosis, not diagnosis**: after the first TACE, how long will this patient live, and when will
+  the tumour progress? Clinicians currently use simple scores (HAP, mHAP-II, ALBI, six-and-twelve, BCLC). A model has
+  to beat these to be useful.
+
+## 2. Data (verified 2026-12-03)
+
+| | WAW-TACE (development) | HCC-TACE-Seg (external test) |
+|---|---|---|
+| Source | Zenodo 12741586, Poland, CC BY 4.0 | TCIA doi:10.7937/TCIA.5FNA-0924, MD Anderson (USA) 2002–2012, CC BY 4.0 |
+| Patients | 233, treatment-naive, TACE monotherapy | 105, single-tumour only |
+| Imaging | multiphase CT; 377 tumour masks; organ masks; radiomics | 572 CT series + 105 DICOM-SEG (liver, viable/necrotic tumour, vessels); **2 studies per patient: pre and post** |
+| Clinical | age, sex, etiology, lesion number/diameter/LI-RADS, albumin, bilirubin, INR, creatinine, AFP, ALT, Child-Pugh, BCLC (A/B); **no missing labs** | age, sex, Child-Pugh, BCLC, AFP, tumour size, CLIP, Okuda, TNM, TACE type (from the article; spreadsheet **to verify**) |
+| Outcomes | OS in days from first TACE (170/233 deaths, median 871 d); progression (56 events) | OS and time-to-progression (TTP in weeks) |
+| Comparator scores | HAP, mHAP-II, ALBI-TAE, six-and-twelve, BCLC, Child-Pugh (supplied) | CLIP, Okuda, BCLC, Child-Pugh (supplied); HAP/mHAP-II computable only if albumin/bilirubin are present (**to verify**) |
+| Etiology | viral 114, alcohol 86, other 33, NASH 0 | **to verify** |
+
+Downloads: `scripts/download_hcc_tace.py` (Zenodo MD5 per file; TCIA zip test + DICOM count per series) into
+`/mnt/e/datasets/`, linked as `data/raw/waw_tace` and `data/raw/hcc_tace_seg`. Registry: `src/hcc/registry.py`.
+
+## 3. Leakage rules (non-negotiable)
+
+1. **Inputs are pre-treatment only.** In WAW-TACE these are never inputs: `tace_number` (sessions over follow-up:
+   longer survivors receive more), `initial_tace_answer`, `initial_LR_TR`, `if_nonV`, `nonv`, `time_to_nonv`
+   (response measured after TACE), and the outcomes. This is enforced by `tests/test_hcc_registry.py`.
+2. **HCC-TACE-Seg: only the pre-procedural CT study** (the earlier study date, the one with segmentation). Post-TACE
+   CT shows the treatment result.
+3. HCC-TACE-Seg is opened for evaluation **once**, after the model bundle is frozen and its hash is committed.
+4. Patient-level splits; all scaling, imputation and feature selection are fitted inside training folds.
+5. Radiomics are recomputed with **one** pipeline (same settings, same masks type) for both cohorts. The supplied
+   WAW-TACE radiomics table is used only to check our extraction against theirs.
+
+## 4. Questions and pre-registered hypotheses
+
+| ID | Hypothesis | Test | Supported if |
+|---|---|---|---|
+| E1 | Clinical + CT beats clinical alone for overall survival | ΔC-index (Uno) on HCC-TACE-Seg, paired bootstrap | lower 95 % CI > 0 |
+| E2 | The best model beats the best existing score (mHAP-II / ALBI-TAE / six-and-twelve) | same; plus time-dependent AUC at 1 and 2 years | lower 95 % CI > 0 |
+| E3 | Fusion with sensitivity/uncertainty gating (CSG idea) beats simple late fusion | internal repeated CV + external | ΔC-index CI > 0 (otherwise report the simpler model) |
+| E4 | Predicted 1- and 2-year survival is calibrated after transport | calibration slope / observed vs predicted (KM) at 1 and 2 y | slope 0.8–1.2 after recalibration-in-the-large |
+
+A negative result for E1–E3 is reported as such. The comparison with existing scores is the headline either way.
+
+## 5. Methods
+
+- **Outcome models:** Cox PH (reference) → penalised Cox → random survival forest → DeepSurv / discrete-time neural
+  survival. A complex model replaces Cox only if it wins on development CV and stays calibrated.
+- **Clinical features:** the shared set across both cohorts, fixed once the TCIA spreadsheet is read (expected: age,
+  sex, Child-Pugh, BCLC, AFP, tumour size, tumour number).
+- **CT features:** (a) radiomics from the tumour mask and liver, portal/arterial phase; (b) a frozen pretrained CT
+  encoder on tumour-centred crops (backbone chosen after checking its licence and weights). No training from scratch
+  on 233 patients.
+- **Fusion:** early (concatenate) vs late (stack the two risk scores) vs gated cross-attention (CSG-Fusion re-used
+  from Phase 1, with a survival head).
+- **Uncertainty and explanation:** bootstrap/ensemble spread → abstain flag; SHAP for clinical features; tumour-mask
+  occlusion maps for CT; counterfactuals limited to *modifiable* labs are **not** meaningful for prognosis and are not
+  used here.
+- **Metrics:** Harrell's and Uno's C-index, time-dependent AUC (1 y, 2 y), integrated Brier score, calibration at
+  1 and 2 y, decision curves; 1,000 × bootstrap CIs. Reporting: TRIPOD+AI.
+
+## 6. Known differences between the cohorts (sensitivity analyses)
+
+- Era and technique: 2002–2012 conventional and DEB-TACE (USA) vs the WAW-TACE period (Poland).
+- HCC-TACE-Seg has single tumours only → also report WAW-TACE restricted to `lesions_number == 1`.
+- Time units: days vs weeks (convert to days).
+- CT protocols differ → resample to common spacing, intensity window per phase, phase matching (arterial/portal).
+- Etiology mix may differ (**to verify**).
+
+## 7. Steps and timing (fits Plan v3 weeks 2–9, in parallel with Tracks A/B)
+
+| Week | Step | Exit check |
+|---|---|---|
+| 1 | Downloads verified; read the TCIA clinical spreadsheet; build `data/processed/hcc_tace/` tables; fix the shared feature set | tables + data card; leakage tests pass |
+| 2 | Pre-register E1–E4 (`configs/phase2/hypotheses_track_e.yaml`); clinical Cox + score baselines (internal CV) | baseline C-indices with CIs |
+| 3–4 | CT pipeline: DICOM → NIfTI, phase selection, resampling, masks; radiomics + frozen-encoder features | feature tables; extraction check vs supplied radiomics |
+| 5–6 | Survival models + fusion variants, repeated patient-level CV | one model per variant |
+| 7 | Freeze bundle → **one external run** on HCC-TACE-Seg | E1–E4 evaluated |
+| 8–9 | Sensitivity analyses, explanation figures, thesis chapter | chapter draft |
+
+## 8. Honest limits
+
+- 233 + 105 patients: confidence intervals will be wide; claims stay at the level the CIs allow.
+- Both cohorts are TACE-treated HCC with mostly viral/alcohol cirrhosis; results do not transfer to NAFLD-related HCC
+  or to other treatments without new data.
+- This is the multimodal (paired) part of the thesis. The NAFLD tracks (A–D) remain the population-screening part.
+  The two answer different clinical questions and are not pooled.
+
+## 9. Clinical model – development and internal validation (2026-12-03)
+
+Code: `src/hcc/clinical_model.py`, `scripts/run_hcc_clinical_model.py`, `scripts/predict_hcc_survival.py`;
+results: `results/hcc_tace/clinical_model.{md,json}`, figures in `results/hcc_tace/figures/`; 42 tests pass.
+
+**Cohort facts that shape the evaluation.** WAW-TACE: 233 patients, 170 deaths; observed survival 73.4 % / 53.2 % /
+40.2 % at 1 / 2 / 3 years; median follow-up 1,790 days (reverse Kaplan–Meier). Every patient still alive was followed
+for ≥ 1,027 days, so **1- and 2-year outcomes are fully observed** (no censoring) and only 5 patients are censored
+before 3 years. Albumin is recorded in g/dL (the codebook says g/L); AFP is extremely skewed (median 14.5, max 289,246
+ng/mL) and enters as log10.
+
+**Models** (10 × 5-fold CV, identical folds, out-of-fold predictions; penalty chosen by inner-CV partial
+log-likelihood):
+
+| model | Harrell C [95 % CI] | AUC 1 y / 2 y / 3 y | calibration slope 1 y / 2 y / 3 y |
+|---|---|---|---|
+| clinical Cox, 11 pre-TACE inputs | 0.676 [0.633, 0.723] | 0.740 / 0.736 / 0.711 | 1.39 / 1.27 / 0.98 |
+| **compact Cox** (ALBI, log AFP, largest diameter, multifocal) | **0.671 [0.623, 0.714]** | 0.736 / 0.723 / 0.714 | 1.36 / 1.13 / 0.92 |
+| random survival forest | 0.664 [0.627, 0.710] | 0.736 / 0.733 / 0.693 | 1.50 / 1.53 / 1.29 |
+| mHAP-II (best existing score) | 0.637 [0.579, 0.673] | 0.724 / 0.698 / 0.657 | 1.47 / 1.13 / 0.74 |
+| ALBI-TAE / HAP / six-and-twelve | 0.628 / 0.627 / 0.608 | – | – |
+
+- Paired bootstrap ΔC vs mHAP-II: clinical Cox [+0.008, +0.094]; compact Cox [+0.004, +0.082]; RSF [+0.003, +0.074].
+  The gain is real but small; the lower bounds are close to zero.
+- Calibration-in-the-large is within ±0.015 at every horizon for the Cox models. A slope > 1 at 1 year means the
+  1-year probabilities are slightly too cautious (bunched towards the average).
+- Decision curve for "death within 1 year": the clinical model and mHAP-II give similar net benefit. The better
+  ranking does **not** translate into a clear decision advantage at 1 year.
+- Single-lesion subgroup (as in HCC-TACE-Seg): Cox models 0.703 vs mHAP-II 0.626.
+- Strongest effects (unpenalised, per SD): ALBI HR 1.56, log AFP 1.33, tumour size 1.31, multifocal 1.19; female
+  sex 0.76. Age, etiology, INR, creatinine and ALT add nothing. No proportional-hazards violation (all p > 0.1).
+- **Primary model = compact Cox.** It is almost as discriminative as the 11-input model, better calibrated, needs
+  5 raw inputs (albumin, bilirubin, AFP, largest diameter, number of lesions), and is the most transportable to
+  HCC-TACE-Seg. Its inputs are the continuous versions of the existing scores' components, fixed in advance.
+- Baseline survival of the compact model at the cohort-mean profile: 0.754 / 0.540 / 0.400 (1 / 2 / 3 y).
+
+**Next:** (1) read the HCC-TACE-Seg spreadsheet and check that albumin, bilirubin, AFP and tumour size exist; if
+albumin/bilirubin are missing, pre-specify a Child-Pugh variant before opening outcomes. (2) Freeze the compact
+bundle (hash), then run the external test once. (3) CT branch: does the image add to the compact model (E1)?
+
+## 10. Decision: paired data only; CT add-on, internal (2026-12-04)
+
+**Decision.** The project now uses only paired data (CT + labs + survival from the same patients): WAW-TACE and
+HCC-TACE-Seg. All unpaired NAFLD datasets (NHANES, NHANES III, Olmsted, Wuhan, Byra) and the falsely paired Mendeley
+set were moved unchanged to `data/archive_unpaired/` (see its README). The NAFLD scripts, the Phase 1 code and the legacy
+dashboard still run from there.
+
+**E1, internal** (`scripts/run_hcc_ct_addon.py` → `results/hcc_tace/ct_addon.{md,json}`). The CT features were fixed
+before the outcomes were looked at: largest-tumour volume and sphericity, liver volume and spleen volume (log2). They
+are shape/volume only, so they hold across CT phases and can be computed on HCC-TACE-Seg. Each is the per-patient median
+over phases, taken from the supplied radiomics. A planned tumour/liver ratio was dropped because in a log-linear Cox
+model it equals log tumour − log liver.
+
+| model (10 × 5-fold CV, same folds) | Harrell C [95 % CI] | AUC 1 / 2 / 3 y |
+|---|---|---|
+| compact Cox | 0.671 [0.625, 0.714] | 0.736 / 0.723 / 0.714 |
+| CT-only Cox | 0.553 [0.509, 0.606] | 0.564 / 0.559 / 0.567 |
+| compact + CT Cox | 0.661 [0.620, 0.707] | 0.726 / 0.707 / 0.699 |
+| mHAP-II | 0.637 [0.579, 0.673] | 0.724 / 0.698 / 0.657 |
+
+- ΔC (compact + CT − compact): [−0.024, +0.007]. Adding CT lowered the C-index in all 10 repeats (mean −0.010).
+  **E1 is not supported internally.**
+- Reading: the compact model already holds the CT information that predicts survival, through the radiologist's
+  largest diameter and lesion count. Volumes from the masks add noise, not signal, at n = 233.
+- Consequence: the **compact clinical Cox stays the primary model** for the frozen external run. The planned CT steps
+  still answer E1/E3 properly: our own radiomics extraction (texture, arterial/portal phase matched), then frozen CT
+  encoder features. They are reported whatever the result. A negative E1 is a valid thesis result.
+
+**Still blocked:** the HCC-TACE-Seg clinical spreadsheet. On 2026-12-04 the TCIA website timed out while the NBIA
+image API worked. Image download: 483/677 series. WAW-TACE CT zip: resumed (about 3.8 of 10.4 GB).

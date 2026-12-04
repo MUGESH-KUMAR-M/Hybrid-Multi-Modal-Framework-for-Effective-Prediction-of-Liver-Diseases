@@ -29,7 +29,7 @@ from src.evaluate import _load_checkpoint_into
 
 def test_no_data_leakage_in_splits():
     """Verify train, val, and test splits have disjoint patient records and real image paths."""
-    proc_dir = Path("data/processed")
+    proc_dir = Path("data/archive_unpaired/processed")
     train_path = proc_dir / "nafld_paired_train.csv"
     val_path = proc_dir / "nafld_paired_val.csv"
     test_path = proc_dir / "nafld_paired_test.csv"
