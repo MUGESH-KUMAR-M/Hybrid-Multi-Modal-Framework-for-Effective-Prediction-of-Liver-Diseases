@@ -5,6 +5,8 @@
   HCC-TACE-Seg   TCIA collection (MD Anderson) - 105 patients, external test
                  one zip per DICOM series from the NBIA public API; each zip is tested and its DICOM count
                  compared with the series' ImageCount
+                 clinical table from NCI Imaging Data Commons (v25 export; the TCIA web site was unreachable),
+                 SHA-256 checked, then split into an inputs file and a read-only SEALED outcomes file
 
 Resumable: finished files are skipped, partial files are continued. Usage:
     python scripts/download_hcc_tace.py --root /mnt/e/datasets [--only waw|tcia]
@@ -114,10 +116,40 @@ def tcia(root: Path) -> None:
     log(f"TCIA HCC-TACE-Seg: {done}/{len(series)} series verified")
 
 
+IDC_CLINICAL = ("https://idc-open-metadata.s3.amazonaws.com/bigquery_export/idc_v25_clinical/"
+                "hcc_tace_seg_clinical/000000000000.parquet")
+
+
+def tcia_clinical(root: Path) -> None:
+    import os
+
+    import pandas as pd
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from src.hcc.tcia import SHA256, TCIA_FORBIDDEN_AS_INPUT, TCIA_FORBIDDEN_PREFIXES
+    dest = root / "hcc_tace_seg" / "clinical_idc"; dest.mkdir(parents=True, exist_ok=True)
+    pq = dest / "hcc_tace_seg_clinical_idc_v25.parquet"
+    if not pq.exists():
+        curl(IDC_CLINICAL, pq)
+    if hashlib.sha256(pq.read_bytes()).hexdigest() != SHA256[pq.name]:
+        sys.exit("TCIA clinical table: SHA-256 mismatch")
+    d = pd.read_parquet(pq)
+    sealed = [c for c in d.columns if c in TCIA_FORBIDDEN_AS_INPUT or c.startswith(TCIA_FORBIDDEN_PREFIXES)]
+    inp, out = dest / "hcc_tace_seg_inputs.csv", dest / "hcc_tace_seg_outcomes_SEALED.csv"
+    if not inp.exists():
+        d[[c for c in d.columns if c not in sealed]].to_csv(inp, index=False)
+    if not out.exists():
+        d[["dicom_patient_id", "tcia_id"] + sealed].to_csv(out, index=False)
+        os.chmod(out, 0o400)
+    for f in (inp, out):
+        if hashlib.sha256(f.read_bytes()).hexdigest() != SHA256[f.name]:
+            sys.exit(f"TCIA clinical split: SHA-256 mismatch for {f.name}")
+    log(f"TCIA clinical table verified: {len(d)} patients, {len(sealed)} sealed columns")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", type=Path, required=True)
     ap.add_argument("--only", choices=["waw", "tcia"])
     a = ap.parse_args()
     if a.only in (None, "waw"): waw(a.root)
-    if a.only in (None, "tcia"): tcia(a.root)
+    if a.only in (None, "tcia"): tcia(a.root); tcia_clinical(a.root)

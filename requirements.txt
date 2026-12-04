@@ -59,3 +59,7 @@ seaborn==0.13.2
 # Track E survival models
 lifelines>=0.30
 scikit-survival==0.23.1
+
+# Track E CT masks + IDC clinical table
+pydicom>=2.4,<3
+pyarrow>=14,<18   # numpy 1.x env
