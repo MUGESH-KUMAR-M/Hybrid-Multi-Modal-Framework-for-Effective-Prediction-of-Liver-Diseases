@@ -56,9 +56,11 @@ def md5sum(p: Path) -> str:
 
 
 def curl(url: str, out: Path) -> None:
-    subprocess.run(["curl", "-4", "-sS", "-L", "--retry", "8", "--retry-delay", "10", "--speed-limit", "10000",
-                    "--speed-time", "120", "-C", "-", "-A", UA,
-                    "-o", str(out), url], check=True)
+    # No curl --retry here: with "-C -" curl's own retry seeks back to the ORIGINAL resume offset and rewrites
+    # everything after it (seen 2026-12-04: 6.7 GB fell back to 5.4 GB). The callers' loops re-run curl instead,
+    # and each run resumes from the current file size.
+    subprocess.run(["curl", "-4", "-sS", "-L", "--speed-limit", "10000", "--speed-time", "120", "-C", "-",
+                    "-A", UA, "-o", str(out), url], check=True)
 
 
 def waw(root: Path) -> None:
@@ -71,12 +73,12 @@ def waw(root: Path) -> None:
         if out.exists() and out.stat().st_size == f["size"] and (dest / (f["key"] + ".md5ok")).exists():
             log(f"WAW ok (cached) {f['key']}"); manifest[f["key"]] = want; continue
         log(f"WAW get {f['key']} ({f['size'] / 1e9:.2f} GB)")
-        for attempt in range(30):                                   # stalls abort and resume (-C -)
+        for attempt in range(300):                                  # stalls abort and resume (-C -)
             try:
                 curl(f"https://zenodo.org/records/12741586/files/{f['key']}?download=1", out)
             except subprocess.CalledProcessError as e:
                 log(f"WAW curl error {e.returncode} at {out.stat().st_size / 1e9:.2f} GB, resume {attempt + 1}")
-                time.sleep(15); continue
+                time.sleep(10); continue
             if out.stat().st_size == f["size"] and md5sum(out) == want:
                 (dest / (f["key"] + ".md5ok")).write_text(want); manifest[f["key"]] = want
                 log(f"WAW verified {f['key']}"); break
