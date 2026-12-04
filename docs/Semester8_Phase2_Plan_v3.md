@@ -3,6 +3,11 @@
 
 *Project title unchanged: "A Hybrid Multi-Modal Framework for Effective Prediction of Liver Disease (NAFLD)".*
 
+> **Superseded on 2026-12-04:** the project now uses paired data only (Track E, HCC after TACE; see
+> `docs/Track_E_HCC_TACE_Prognosis_Plan.md`). New title: "A Hybrid Multi-Modal Framework for Effective Prediction of
+> Liver Disease: Survival prognosis of hepatocellular carcinoma after TACE from paired CT and clinical data". Tracks A–D
+> below are archived together with their data (`data/archive_unpaired/`).
+
 | Item | Value |
 |---|---|
 | Version | v3 – 2026-12-02. **Supersedes v2** (`docs/archive/Semester8_Phase2_Plan.md`, 2026-12-01) |
