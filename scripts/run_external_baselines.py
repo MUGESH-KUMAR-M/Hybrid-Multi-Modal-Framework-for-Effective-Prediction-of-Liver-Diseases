@@ -42,8 +42,8 @@ from sklearn.preprocessing import StandardScaler
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
-PROC = REPO / "data" / "processed" / "nafld_cohorts"
-RAW = REPO / "data" / "raw"
+PROC = REPO / "data" / "archive_unpaired" / "processed" / "nafld_cohorts"
+RAW = REPO / "data" / "archive_unpaired" / "raw"
 OUT = REPO / "results" / "external"
 SEED = 42
 N_BOOT = 1000
@@ -152,7 +152,7 @@ def _band_age(a):
 def x5_wuhan():
     f = PROC / "wuhan_nafld.csv"
     if not f.exists():
-        return {"skipped": "data/raw/wuhan_nafld missing or checksum mismatch (manual download)"}
+        return {"skipped": "data/archive_unpaired/raw/wuhan_nafld missing or checksum mismatch (manual download)"}
     w = pd.read_csv(f)
     dev = pd.read_csv(PROC / "nhanes_2017_2018.csv")
     dev = dev[(dev.analysis_eligible == 1) & dev.age.between(40, 79)].copy()
@@ -268,7 +268,7 @@ def x3_nhanes3():
 def x4_images():
     from src.models.backbone_extractor import extract_tokens
 
-    feat_dir = REPO / "data/processed/features"; feat_dir.mkdir(parents=True, exist_ok=True)
+    feat_dir = REPO / "data/archive_unpaired/processed/features"; feat_dir.mkdir(parents=True, exist_ok=True)
     res = {"backbone": "DINOv2 ViT-S/14 (frozen), preprocessing inner+clean, linear probe"}
     # (the AUL focal-lesion probe was removed 2026-12-02: AUL is not NAFLD data)
 

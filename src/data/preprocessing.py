@@ -53,8 +53,8 @@ warnings.filterwarnings("ignore", category=UserWarning)
 
 # --------------------------------------------------------------------------- #
 ROOT = Path(__file__).resolve().parent.parent.parent
-RAW_DIR = ROOT / "data" / "raw"
-PROC_DIR = ROOT / "data" / "processed"
+RAW_DIR = ROOT / "data" / "archive_unpaired" / "raw"
+PROC_DIR = ROOT / "data" / "archive_unpaired" / "processed"
 
 # ILPD column name mappings (ucimlrepo returns short names).
 ILPD_RENAME = {

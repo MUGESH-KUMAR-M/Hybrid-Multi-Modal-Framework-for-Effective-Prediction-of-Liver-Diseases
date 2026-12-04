@@ -352,7 +352,7 @@ def _run_scan_inference(
         )
 
     # Convert clinical raw values to z-scores if scaler exists and values are in raw units
-    scaler_file = PROJECT_ROOT / "data" / "processed" / "nafld_scaler.json"
+    scaler_file = PROJECT_ROOT / "data" / "archive_unpaired" / "processed" / "nafld_scaler.json"
     scaler_dict = {}
     if scaler_file.exists():
         try:

@@ -70,15 +70,16 @@ mlruns/
 mlartifacts/
 # NAFLD datasets (Phase 2): public, re-downloadable and checksum-verified by
 # scripts/prepare_external_datasets.py - never commit (LFS quota is full).
-data/raw/nhanes_2017_2018/
-data/raw/nhanes_2021_2023/
-data/raw/nhanes3/
-data/raw/nhanes_mortality/
-data/raw/olmsted_nafld/
-data/raw/byra/
-data/raw/wuhan_nafld/
-data/processed/nafld_cohorts/
-data/processed/features/
+# Archived 2026-12-04 to data/archive_unpaired/ (unpaired: not used by the paired Track E pipeline)
+data/archive_unpaired/raw/nhanes_2017_2018/
+data/archive_unpaired/raw/nhanes_2021_2023/
+data/archive_unpaired/raw/nhanes3/
+data/archive_unpaired/raw/nhanes_mortality/
+data/archive_unpaired/raw/olmsted_nafld/
+data/archive_unpaired/raw/byra/
+data/archive_unpaired/raw/wuhan_nafld/
+data/archive_unpaired/processed/nafld_cohorts/
+data/archive_unpaired/processed/features/
 
 # Caches and run artefacts
 .pytest_cache/
@@ -86,3 +87,8 @@ cache/
 notebooks/cache/
 notebooks/outputs_*/
 notebooks/run.log
+
+# HCC TACE prognosis track (Track E): large CT data lives on /mnt/e, symlinked here
+data/raw/waw_tace
+data/raw/hcc_tace_seg
+data/processed/hcc_tace/

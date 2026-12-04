@@ -5,9 +5,19 @@ ultrasound image branch and long-term risk context.
 
 B.Tech AI & Data Science final-year project, Sri Krishna College of Technology. Phase 2 runs from Dec 2026 to Apr 2027.
 
-> **Status (2 Dec 2026):** the verified data layer is built, the baselines have been run, and the Phase 2 experiments
-> are ready to start. Full write-up: [docs/Phase2_Technical_Document.pdf](docs/Phase2_Technical_Document.pdf).
-> Plan: [docs/Semester8_Phase2_Plan_v3.md](docs/Semester8_Phase2_Plan_v3.md).
+> **Status (4 Dec 2026): paired data only.** The active pipeline uses only datasets where CT images, blood tests and
+> survival come from the **same patients**: HCC after TACE (Track E): WAW-TACE (233 patients, development) and
+> TCIA HCC-TACE-Seg (105 patients, external test). All unpaired NAFLD data was moved to
+> [data/archive_unpaired/](data/archive_unpaired/README.md). Plan and results:
+> [docs/Track_E_HCC_TACE_Prognosis_Plan.md](docs/Track_E_HCC_TACE_Prognosis_Plan.md).
+>
+> | Track E (WAW-TACE, internal 10 × 5-fold CV) | Harrell C [95 % CI] |
+> |---|---|
+> | **compact clinical Cox** (ALBI, log AFP, largest diameter, multifocal) | **0.671 [0.625, 0.714]** |
+> | compact + CT shape/volume | 0.661 (CT adds nothing: ΔC [−0.024, +0.007]) |
+> | mHAP-II (best existing score) | 0.637 [0.579, 0.673] |
+>
+> The NAFLD sections below describe the archived Phase 2 work (kept for the record).
 
 ## Why Phase 2 differs from Phase 1
 

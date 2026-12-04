@@ -243,7 +243,7 @@ _add(Dataset(
                    "85549c8cd53b628672501c00c7ecdcf85a317122be8a85eea2f8f5f5c517b848"),
     ],
     access_note="Dryad file downloads need a login (API bearer token). Download the dataset zip from the landing "
-                "page, unzip both files into data/raw/wuhan_nafld/ unchanged; prepare_external_datasets.py "
+                "page, unzip both files into data/archive_unpaired/raw/wuhan_nafld/ unchanged; prepare_external_datasets.py "
                 "checks their SHA-256.",
 ))
 
@@ -318,7 +318,7 @@ _add(Dataset(
     modality="87 images + 87-row table", source="Mendeley Data", landing_page="https://data.mendeley.com/datasets/6rg4hk6728/4",
     licence="CC BY 4.0", citation="Hoque M, Saha G, et al. Mendeley Data, doi:10.17632/6rg4hk6728.4",
     decision="excluded",
-    decision_reason="Not valid NAFLD data (see provenance audit). The repo copy stays in data/raw/nafld_ultrasound "
+    decision_reason="Not valid NAFLD data (see provenance audit). The repo copy stays in data/archive_unpaired/raw/nafld_ultrasound "
                     "because the existing notebook, API and UI depend on it; it must not be cited as evidence.",
     files=[RemoteFile("NFLD_UltraSound_Image_&_Clinical_Dataset.zip",
                       "https://data.mendeley.com/public-files/datasets/6rg4hk6728/files/06c3af47-8e47-4b0f-b47e-e0901aa3327b/file_downloaded",
@@ -385,6 +385,12 @@ _excluded("stedib", "STEDIB T2D liver-score + multiparametric US dataset (Zenodo
           "https://doi.org/10.5281/zenodo.22097482",
           "Checked 2026-12-02: 40 T2D adults, same-patient blood scores + 2D-SWE/SWD/ATI numbers (no images); "
           "files are access-restricted (request on Zenodo). Too small and no images - not usable for image+lab fusion.")
+_excluded("waw_tace", "WAW-TACE HCC multiphase CT + clinical (Zenodo 12741586, CC BY 4.0)",
+          "https://doi.org/10.5281/zenodo.12741586",
+          "Checked 2026-12-03: 233 HCC patients treated with TACE; multiphase CT (~48 GB) + labs (albumin, bilirubin, "
+          "INR, creatinine, ALT, AFP). Paired CT + labs, but liver CANCER, and etiology_NASH = 0 for all 233 "
+          "(virus 114, alcohol 86, other 33). Excluded from the NAFLD tracks; used instead for Track E "
+          "(HCC prognosis after TACE) - see src/hcc/registry.py.")
 _excluded("focus_7d", "FOCUS-7D multi-organ ultrasound (Figshare 31338496)", "https://doi.org/10.6084/m9.figshare.31338496",
           "Checked 2026-12-02: images only (7 organs, segmentation/classification), no blood tests - not paired.")
 
