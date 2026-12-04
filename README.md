@@ -1,69 +1,57 @@
-# A Hybrid Multi-Modal Framework for Effective Prediction of Liver Disease (NAFLD)
+# A Hybrid Multi-Modal Framework for Effective Prediction of Liver Disease
+### Survival prognosis of hepatocellular carcinoma after TACE from paired CT and clinical data
 
-Explainable, externally validated **NAFLD detection** and **fibrosis triage** from routine blood markers, with an
-ultrasound image branch and long-term risk context.
+Multimodal AI only: every model combines **CT images** and **clinical / blood-test data recorded for the same
+patients**. For an adult with hepatocellular carcinoma (HCC) after a first TACE, the output is a risk score and the
+probability of being alive at 1, 2 and 3 years, compared with the existing scores (mHAP-II, ALBI-TAE, HAP, six-and-twelve).
 
 B.Tech AI & Data Science final-year project, Sri Krishna College of Technology. Phase 2 runs from Dec 2026 to Apr 2027.
 
-> **Status (4 Dec 2026):** the NAFLD tracks (A–D) are the main project. **Track E** is the paired multimodal part:
-> hepatocellular carcinoma after TACE, where CT, blood tests and survival come from the **same patients** (WAW-TACE,
-> 233 patients, development; TCIA HCC-TACE-Seg, 105 patients, external test). No public NAFLD dataset has paired
-> images and blood tests, so image + clinical fusion is validated on Track E. Plans:
-> [docs/Semester8_Phase2_Plan_v3.md](docs/Semester8_Phase2_Plan_v3.md) (NAFLD) and
-> [docs/Track_E_HCC_TACE_Prognosis_Plan.md](docs/Track_E_HCC_TACE_Prognosis_Plan.md) (paired).
->
-> | Track E (WAW-TACE, internal 10 × 5-fold CV) | Harrell C [95 % CI] |
-> |---|---|
-> | **compact clinical Cox** (ALBI, log AFP, largest diameter, multifocal) | **0.671 [0.625, 0.714]** |
-> | compact + CT shape/volume | 0.661 (CT adds nothing: ΔC [−0.024, +0.007]) |
-> | mHAP-II (best existing score) | 0.637 [0.579, 0.673] |
+*Scope since 2026-12-04: multimodal only. The single-modal NAFLD work (NHANES, NHANES III, Olmsted, Wuhan, Byra) was
+removed; it stays recoverable from git history (commit 0ec54fd6) and the dataset sources.*
 
-## Why Phase 2 differs from Phase 1
+## Data: paired, same patient ([data/README.md](data/README.md))
 
-Phase 1 (CMCHT-XAI / HepatoFusion) was trained on the Mendeley "NAFLD" set (87 patients). A provenance audit found
-that **all 87 images are byte-identical copies of AUL**, a public dataset of focal liver masses. They are therefore
-not NAFLD images, and they are not linked to the clinical rows. Phase 2 rebuilds the project on NAFLD datasets
-verified from their original sources. The Phase 1 material is kept in [docs/phase1/](docs/phase1/) and is used by the
-legacy dashboard demo.
-
-## Baseline results (`results/external/baselines.md`)
-
-| Task | Test set | Result | Comparator |
+| Dataset | Role | Per patient | Pairing check |
 |---|---|---|---|
-| NAFLD detection | NHANES 2021–23, n = 5,089 (temporal external) | AUROC 0.850 [0.837, 0.861] | FLI 0.849 |
-| **Advanced fibrosis F≥3 within NAFLD** | NHANES 2021–23, n = 1,315 | **AUROC 0.776 [0.743, 0.809]** | **FIB-4 0.591** |
-| NAFLD detection, another country | Wuhan (China), n = 1,072 | AUROC 0.764 [0.735, 0.792] | HSI 0.768 |
-| Ultrasound → biopsy steatosis | Byra, 55 patients (patient-grouped CV) | AUROC 0.934 | – |
-| NAFLD → incident type 2 diabetes | Olmsted cohort, 20 years | HR 2.05 [1.76, 2.40] | – |
+| WAW-TACE (Zenodo 12741586, Poland, CC BY 4.0), 233 patients | development | multiphase CT (4 zips, 47 GB) + tumour/organ masks + radiomics + albumin, bilirubin, AFP, INR, creatinine, ALT, Child-Pugh, BCLC + overall survival | ✅ tumour size on CT masks vs clinical sheet ρ = 0.74 (shuffled IDs ≤ 0.19); tumour count matches in 89 % |
+| HCC-TACE-Seg (TCIA, MD Anderson USA, CC BY 4.0), 105 patients | external test (opened once, after the model is frozen) | pre/post-TACE CT + DICOM-SEG + clinical table (AFP, Child-Pugh, BCLC, CLIP, Okuda; **no albumin/bilirubin**) + OS, TTP | images 677/677 series verified; clinical pairing check pending |
 
-No public dataset has ultrasound images *and* blood tests from the same NAFLD patients. Each modality is therefore
-validated on its own real cohort, and image + marker fusion is shown as a demonstration only.
+## Results so far (WAW-TACE, internal 10 × 5-fold CV, out-of-fold)
 
-## Data
+| Model | Inputs | Harrell C [95 % CI] |
+|---|---|---|
+| **compact clinical Cox** | ALBI, log AFP, largest diameter, multifocal (radiologist's CT reading + labs) | **0.671 [0.625, 0.714]** |
+| late fusion (clinical risk + CT risk, stacked) | + CT shape/volume + texture radiomics | 0.665 [0.624, 0.709] |
+| early fusion | same, one Cox model | 0.650 [0.610, 0.697] |
+| CT-only | CT shape/volume + texture radiomics | 0.550 [0.500, 0.600] |
+| mHAP-II (best existing score) | score | 0.637 [0.581, 0.672] |
 
-All raw data lives in `data/raw/<dataset>/` and is checksum-verified. See [data/README.md](data/README.md) and
-`src/external_data/registry.py` (URLs, SHA-256, licences, decisions).
-
-| Dataset | Role |
-|---|---|
-| NHANES 2017–18 / 2021–23 | development / temporal external test (FibroScan CAP + LSM labels) |
-| Wuhan NAFLD (Dryad, CC0) | second external test |
-| Byra (Zenodo, CC BY 4.0) | ultrasound image branch (biopsy labels) |
-| NHANES III + 2019 mortality, Olmsted NAFLD cohort | long-term risk (Cox models) |
+Quantitative CT features have not yet added to the radiologist-read CT + labs model (E1 and E3 not supported
+internally). Next: frozen CT-encoder features, the Child-Pugh variant model needed for transport (no albumin/bilirubin
+in HCC-TACE-Seg), then the single external run. Plan and pre-registered hypotheses:
+[docs/Track_E_HCC_TACE_Prognosis_Plan.md](docs/Track_E_HCC_TACE_Prognosis_Plan.md).
 
 ## Reproduce
 
 ```bash
-conda activate cmcht                                   # Python 3.12
+conda activate cmcht                                          # Python 3.12
 pip install -r requirements.txt
-python scripts/prepare_external_datasets.py            # download, verify SHA-256, build analysis tables
-python scripts/prepare_external_datasets.py --audit    # optional: reproduce the Mendeley = AUL finding
-python scripts/run_external_baselines.py               # -> results/external/baselines.{md,json}
-python -m pytest tests -q                              # 34 tests
-python scripts/make_phase2_figures.py docs/figures/phase2   # figures for the Phase 2 document
+python scripts/download_hcc_tace.py --root /mnt/e/datasets    # resumable; MD5 / zip + DICOM-count checks
+python scripts/run_hcc_baselines.py                           # existing scores
+python scripts/run_hcc_clinical_model.py                      # clinical Cox (+ frozen bundles)
+python scripts/run_hcc_ct_addon.py                            # CT shape/volume add-on (E1)
+python scripts/run_hcc_fusion.py                              # early vs late fusion (E1 + E3)
+python scripts/predict_hcc_survival.py --help                 # risk score + S(1/2/3 y) for one patient
+python -m pytest tests -q
 ```
 
-The Wuhan file is a manual download (Dryad needs a browser). The registry gives the exact file names and hashes.
+## Phase 1 (legacy multimodal, invalid pairing)
+
+Phase 1 (CMCHT-XAI / HepatoFusion) fused ultrasound images with clinical rows of the Mendeley "NAFLD" set (87
+patients). A provenance audit showed that **all 87 images are byte-identical copies of AUL**, a public focal-liver-mass
+dataset, so image and clinical row are not from the same person (`results/provenance/`). Its code, checkpoints and
+dashboard are kept as a multimodal architecture reference and demo only; they are not evidence. Reports: [docs/phase1/](docs/phase1/).
 
 ## Dashboard (Phase 1 demo, labelled as such)
 
@@ -73,21 +61,21 @@ cd frontend && cp .env.local.example .env.local && npm install && npm run dev
 ```
 
 The pages are `/` and `/dashboard` (clinical dashboard) and `/liver3d` (3-D liver). A banner explains that the bundled
-images are AUL focal-lesion images, not NAFLD evidence. API v3 (NAFLD + fibrosis + abstention) is planned for weeks 10–12.
+images are AUL focal-lesion images, not evidence. A Track E prediction endpoint is planned.
 
 ## Repository layout
 
 ```
-api/                 FastAPI backend (legacy CMCHT-XAI model)
-checkpoints/         cmcht_xai_best.pth, baseline, simclr_encoder.pth (needed by the API)
+api/                 FastAPI backend (Phase 1 demo model)
+checkpoints/         Phase 1 checkpoints (needed by the demo API)
 config/              config.yaml (Phase 1 model configuration)
-data/                raw/ (verified datasets), processed/ (analysis tables) – see data/README.md
-docs/                Phase 2 document, plan v3, dataset research; phase1/ = Phase 1 reports; archive/ = superseded plans
-frontend/            Next.js dashboard
-notebooks/           HepatoFusion notebook (Phase 1 / Gen-2)
-results/             results/external/ = Phase 2 baselines and dataset validation
-scripts/             data preparation, baselines, document and figure builders
-src/                 external_data/ (Phase 2 data layer), models/, explainability/, experiments/, …
+data/                raw/waw_tace, raw/hcc_tace_seg (symlinks to /mnt/e/datasets); Phase 1 Mendeley set – see data/README.md
+docs/                Track_E plan; phase1/ = Phase 1 reports; figures/phase1/
+frontend/            Next.js dashboard (Phase 1 demo)
+notebooks/           HepatoFusion notebook (Phase 1)
+results/             hcc_tace/ = Track E results; provenance/ = Mendeley = AUL audit; others = Phase 1
+scripts/             Track E: download, baselines, clinical model, CT add-on, fusion, prediction
+src/                 hcc/ (Track E), models/, explainability/, experiments/ … (Phase 1 multimodal code)
 tests/               pytest suite
 ```
 
@@ -96,4 +84,4 @@ Archived Phase 1 checkpoints (SimCLR epochs, CV folds; 5.2 GB) are stored outsid
 
 ## Licence
 
-MIT – see [LICENSE](LICENSE). The datasets keep their own licences (listed in the registry).
+MIT – see [LICENSE](LICENSE). The datasets keep their own licences (listed in `src/hcc/registry.py`).

@@ -1,6 +1,6 @@
 """Track E – prognosis of hepatocellular carcinoma (HCC) after TACE from paired pre-treatment CT + clinical data.
 
-Kept apart from src/external_data/registry.py, which is NAFLD-only by design. Facts below were checked on 2026-12-03
+Registry of the paired multimodal datasets. Facts below were checked on 2026-12-03
 from the repositories' own APIs (Zenodo record API, TCIA NBIA API) and the data descriptor articles.
 Download + verification: scripts/download_hcc_tace.py (Zenodo MD5 per file; TCIA zip test + DICOM count per series).
 """

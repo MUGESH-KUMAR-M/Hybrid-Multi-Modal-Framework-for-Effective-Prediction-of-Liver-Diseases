@@ -183,7 +183,7 @@ export function DashboardShell({
                     <div className="p-2.5 rounded-xl bg-teal-950/20 border border-teal-500/20">
                       <p className="font-semibold text-teal-400">Phase 2 in progress</p>
                       <p className="text-slate-300 text-[11px] mt-0.5">
-                        NAFLD detection + fibrosis triage, validated on NHANES 2021–23, will replace this demo (API v3).
+                        Multimodal HCC prognosis after TACE (paired CT + clinical data) will replace this demo.
                       </p>
                     </div>
                   </div>
@@ -242,8 +242,8 @@ export function DashboardShell({
         <main className="flex-1 p-8 min-w-0">
           <div role="note" className="mb-6 rounded-xl border border-amber-500/30 bg-amber-950/20 px-4 py-2.5 text-xs text-amber-200">
             <strong className="text-amber-300">Phase 1 demo – provenance case study.</strong> The bundled images are public
-            focal-lesion ultrasound images (AUL), not NAFLD patients, so the outputs below are not clinical evidence. Validated
-            Phase 2 results: docs/Phase2_Technical_Document.pdf.
+            focal-lesion ultrasound images (AUL), not NAFLD patients, so the outputs below are not clinical evidence. Phase 2
+            (paired CT + clinical): docs/Track_E_HCC_TACE_Prognosis_Plan.md.
           </div>
           {children}
         </main>
