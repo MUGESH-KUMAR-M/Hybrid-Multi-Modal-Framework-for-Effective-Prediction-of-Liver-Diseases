@@ -38,6 +38,6 @@ cohorts are never pooled; HCC-TACE-Seg is evaluated once, after the model is fro
 | Item | Status |
 |---|---|
 | WAW-TACE clinical, metadata, radiomics, tumour masks, organ masks, definitions | ✅ complete, MD5 verified |
-| WAW-TACE CT `ct_scans_1_4` … `4_4` (10.4 + 10.5 + 12.8 + 13.5 GB) | ⏳ downloading (part 1 at ~6.7 GB, ~1 MB/s); `MANIFEST_md5.json` is written when all are verified |
+| WAW-TACE CT `ct_scans_1_4` … `4_4` (10.4 + 10.5 + 12.8 + 13.5 GB) | ⏳ downloading, one worker per zip (`--files`, file locks), ~3.9 MB/s total on 2026-12-04 20:00; `MANIFEST_md5.json` is written by the main run when all four are MD5-verified |
 | HCC-TACE-Seg images | ✅ 677/677 series, 51,968 DICOM files = NBIA ImageCount; 105 patients, 1 SEG each |
 | HCC-TACE-Seg clinical table | ✅ IDC v25, SHA-256 checked (`src/hcc/tcia.py`) |

@@ -14,6 +14,7 @@ Resumable: finished files are skipped, partial files are continued. Usage:
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import subprocess
@@ -63,28 +64,49 @@ def curl(url: str, out: Path) -> None:
                     "-A", UA, "-o", str(out), url], check=True)
 
 
-def waw(root: Path) -> None:
+def waw(root: Path, only_files=None) -> None:
     dest = root / "waw_tace"; dest.mkdir(parents=True, exist_ok=True)
     rec = get_json(ZENODO)
     files = sorted(rec["files"], key=lambda f: f["size"])          # small clinical files first
+    if only_files:                       # parallel workers: one process per large zip; a final full run writes the manifest
+        files = [f for f in files if f["key"] in only_files]
     manifest = {}
     for f in files:
         out, want = dest / f["key"], f["checksum"].split(":", 1)[1]
         if out.exists() and out.stat().st_size == f["size"] and (dest / (f["key"] + ".md5ok")).exists():
             log(f"WAW ok (cached) {f['key']}"); manifest[f["key"]] = want; continue
+        lock = open(dest / (f["key"] + ".lock"), "w")
+        try:                             # one writer per file: parallel workers and the main run must never share it
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            log(f"WAW {f['key']} is being downloaded by another worker - waiting for it")
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if out.exists() and out.stat().st_size == f["size"] and (dest / (f["key"] + ".md5ok")).exists():
+                log(f"WAW ok (other worker) {f['key']}"); manifest[f["key"]] = want; lock.close(); continue
         log(f"WAW get {f['key']} ({f['size'] / 1e9:.2f} GB)")
-        for attempt in range(300):                                  # stalls abort and resume (-C -)
+        # stalls abort and resume (-C -). Network outages (curl 35/28/56 in a row) back off up to 5 min, so a
+        # long outage does not exhaust the attempts; the counter only gives up after ~48 h without any progress.
+        wait, last, still = 10, -1, 0.0
+        for attempt in range(100000):
             try:
                 curl(f"https://zenodo.org/records/12741586/files/{f['key']}?download=1", out)
             except subprocess.CalledProcessError as e:
-                log(f"WAW curl error {e.returncode} at {out.stat().st_size / 1e9:.2f} GB, resume {attempt + 1}")
-                time.sleep(10); continue
+                size = out.stat().st_size if out.exists() else 0
+                wait, still = (10, 0.0) if size > last else (min(wait * 2, 300), still + wait)
+                last = size
+                log(f"WAW curl error {e.returncode} at {size / 1e9:.2f} GB, resume {attempt + 1}, next in {wait} s")
+                if still > 48 * 3600:
+                    sys.exit(f"WAW failed: no progress for 48 h on {f['key']}")
+                time.sleep(wait); continue
             if out.stat().st_size == f["size"] and md5sum(out) == want:
                 (dest / (f["key"] + ".md5ok")).write_text(want); manifest[f["key"]] = want
                 log(f"WAW verified {f['key']}"); break
             log(f"WAW checksum/size mismatch {f['key']} - redownloading"); out.unlink(missing_ok=True)
         else:
             sys.exit(f"WAW failed: {f['key']}")
+        lock.close()
+    if only_files:
+        log(f"WAW subset verified: {sorted(manifest)}"); return
     (dest / "MANIFEST_md5.json").write_text(json.dumps(manifest, indent=1))
     log("WAW-TACE complete and verified")
 
@@ -152,6 +174,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", type=Path, required=True)
     ap.add_argument("--only", choices=["waw", "tcia"])
+    ap.add_argument("--files", nargs="+", help="WAW-TACE: download only these file keys (for parallel workers)")
     a = ap.parse_args()
-    if a.only in (None, "waw"): waw(a.root)
+    if a.only in (None, "waw"): waw(a.root, a.files)
     if a.only in (None, "tcia"): tcia(a.root); tcia_clinical(a.root)
