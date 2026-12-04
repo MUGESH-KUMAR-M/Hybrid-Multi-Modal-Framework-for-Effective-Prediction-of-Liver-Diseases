@@ -33,11 +33,11 @@ URLs, licences (both CC BY 4.0), leakage rules: `src/hcc/registry.py` and
 Rules: only pre-treatment inputs (post-TACE response columns and the post-TACE CT study are never inputs); the two
 cohorts are never pooled; HCC-TACE-Seg is evaluated once, after the model is frozen.
 
-## Download status (checked 2026-12-04 16:05)
+## Download status (checked 2026-12-05 02:15) – ALL COMPLETE
 
 | Item | Status |
 |---|---|
 | WAW-TACE clinical, metadata, radiomics, tumour masks, organ masks, definitions | ✅ complete, MD5 verified |
-| WAW-TACE CT `ct_scans_1_4` … `4_4` (10.4 + 10.5 + 12.8 + 13.5 GB) | ⏳ downloading, one worker per zip (`--files`, file locks), ~3.9 MB/s total on 2026-12-04 20:00; `MANIFEST_md5.json` is written by the main run when all four are MD5-verified |
+| WAW-TACE CT `ct_scans_1_4` … `4_4` (10.4 + 10.5 + 12.8 + 13.5 GB) | ✅ complete 2026-12-05 02:09, MD5 verified (`MANIFEST_md5.json`, 10 files); 854/854 CT volumes of `ct_hcc_metadata_v2.csv` present, all 233 patients |
 | HCC-TACE-Seg images | ✅ 677/677 series, 51,968 DICOM files = NBIA ImageCount; 105 patients, 1 SEG each |
 | HCC-TACE-Seg clinical table | ✅ IDC v25, SHA-256 checked (`src/hcc/tcia.py`) |
