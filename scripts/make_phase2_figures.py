@@ -118,13 +118,13 @@ ax.set_title("Decision value for F≥3 triage, NHANES 2021–23", loc="left", co
 save(fig, "f5_netbenefit.png")
 
 # ---------------------------------------------------------------- F6 Byra images
-bf = pd.read_csv(ROOT / "data/archive_unpaired/processed/nafld_cohorts/byra_frames.csv")
+bf = pd.read_csv(ROOT / "data/processed/nafld_cohorts/byra_frames.csv")
 pat = bf.groupby("patient_id").fat_percent.first().sort_values()
 picks = [pat.index[0], pat.index[len(pat) // 3], pat.index[2 * len(pat) // 3], pat.index[-1]]
 fig, axs = plt.subplots(1, 4, figsize=(10, 2.9))
 for ax, pid in zip(axs, picks):
     r = bf[(bf.patient_id == pid) & (bf.frame == 0)].iloc[0]
-    ax.imshow(Image.open(ROOT / "data/archive_unpaired/raw/byra/frames" / r.path).convert("L"), cmap="gray"); ax.axis("off")
+    ax.imshow(Image.open(ROOT / "data/raw/byra/frames" / r.path).convert("L"), cmap="gray"); ax.axis("off")
     ax.set_title(f"patient {pid}: biopsy fat {r.fat_percent:g}%\n{'steatosis' if r.steatosis else 'no steatosis'} (label)",
                  fontsize=8.5, color=INK)
 fig.tight_layout(); save(fig, "f6_byra.png")

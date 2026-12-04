@@ -70,16 +70,15 @@ mlruns/
 mlartifacts/
 # NAFLD datasets (Phase 2): public, re-downloadable and checksum-verified by
 # scripts/prepare_external_datasets.py - never commit (LFS quota is full).
-# Archived 2026-12-04 to data/archive_unpaired/ (unpaired: not used by the paired Track E pipeline)
-data/archive_unpaired/raw/nhanes_2017_2018/
-data/archive_unpaired/raw/nhanes_2021_2023/
-data/archive_unpaired/raw/nhanes3/
-data/archive_unpaired/raw/nhanes_mortality/
-data/archive_unpaired/raw/olmsted_nafld/
-data/archive_unpaired/raw/byra/
-data/archive_unpaired/raw/wuhan_nafld/
-data/archive_unpaired/processed/nafld_cohorts/
-data/archive_unpaired/processed/features/
+data/raw/nhanes_2017_2018/
+data/raw/nhanes_2021_2023/
+data/raw/nhanes3/
+data/raw/nhanes_mortality/
+data/raw/olmsted_nafld/
+data/raw/byra/
+data/raw/wuhan_nafld/
+data/processed/nafld_cohorts/
+data/processed/features/
 
 # Caches and run artefacts
 .pytest_cache/

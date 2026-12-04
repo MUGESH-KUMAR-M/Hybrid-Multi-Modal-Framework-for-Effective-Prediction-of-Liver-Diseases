@@ -14,8 +14,7 @@ everything marked **to verify** is not yet confirmed and must not be claimed.*
 
 ## 1. Why this track
 
-- Thesis title (since 2026-12-04): "A Hybrid Multi-Modal Framework for Effective Prediction of Liver Disease: Survival
-  prognosis of hepatocellular carcinoma after TACE from paired CT and clinical data". The Phase 1 panel asked for feature fusion to be shown, and the
+- The thesis title is "…Prediction of Liver Disease (NAFLD)". The Phase 1 panel asked for feature fusion to be shown, and the
   NAFLD route cannot validate fusion because there is no public NAFLD dataset with same-patient images + labs.
 - Hepatocellular carcinoma (HCC) treated with transarterial chemo-embolisation (TACE) has **two open, paired
   datasets**: pre-treatment CT + labs + survival for the same patients. One is used to develop the model and the
@@ -146,12 +145,12 @@ log-likelihood):
 albumin/bilirubin are missing, pre-specify a Child-Pugh variant before opening outcomes. (2) Freeze the compact
 bundle (hash), then run the external test once. (3) CT branch: does the image add to the compact model (E1)?
 
-## 10. Decision: paired data only; CT add-on, internal (2026-12-04)
+## 10. CT add-on, internal (2026-12-04)
 
-**Decision.** The project now uses only paired data (CT + labs + survival from the same patients): WAW-TACE and
-HCC-TACE-Seg. All unpaired NAFLD datasets (NHANES, NHANES III, Olmsted, Wuhan, Byra) and the falsely paired Mendeley
-set were moved unchanged to `data/archive_unpaired/` (see its README). The NAFLD scripts, the Phase 1 code and the legacy
-dashboard still run from there.
+**Scope (decided 2026-12-04).** The NAFLD tracks (A–D) stay the main project and keep the approved title. Track E is
+the paired multimodal part. A short-lived "paired data only" layout (NAFLD data archived) was reversed the same day:
+the NAFLD work holds the strongest external result (fibrosis F≥3 AUROC 0.776 vs FIB-4 0.591), and switching disease
+would change the approved topic.
 
 **E1, internal** (`scripts/run_hcc_ct_addon.py` → `results/hcc_tace/ct_addon.{md,json}`). The CT features were fixed
 before the outcomes were looked at: largest-tumour volume and sphericity, liver volume and spleen volume (log2). They
