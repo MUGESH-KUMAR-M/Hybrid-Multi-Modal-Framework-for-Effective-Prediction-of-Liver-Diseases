@@ -1,8 +1,8 @@
 # Track E – Prognosis of HCC after TACE from paired CT + clinical data
 
-*Addendum to Plan v3 (2026-12-03). Track E replaces N16 ("paired fusion if data arrives"), which no public NAFLD
-dataset could support. Everything marked **verified** was checked from the repository API or the data descriptor;
-everything marked **to verify** is not yet confirmed and must not be claimed.*
+*Main plan of the project since 2026-12-04 (multimodal only: single-modal NAFLD work removed). Everything marked
+**verified** was checked from the repository API, the data descriptor or the data; everything marked **to verify** is
+not yet confirmed and must not be claimed.*
 
 ## 0. Intended use (fixed 2026-12-03)
 
@@ -10,12 +10,12 @@ everything marked **to verify** is not yet confirmed and must not be claimed.*
 - **Output:** a **risk score** for each patient (higher = shorter expected survival) and the **probability of being
   alive at 1, 2 and 3 years** after that first TACE (overall survival).
 - **Not covered:** it does not predict whether a patient has liver disease, and it does not apply to other liver
-  conditions, other HCC treatments, or NAFLD (Tracks A–D handle NAFLD).
+  conditions or other HCC treatments.
 
 ## 1. Why this track
 
-- The thesis title is "…Prediction of Liver Disease (NAFLD)". The Phase 1 panel asked for feature fusion to be shown, and the
-  NAFLD route cannot validate fusion because there is no public NAFLD dataset with same-patient images + labs.
+- The project is multimodal AI only: image and clinical data must come from the same patients. No public NAFLD dataset
+  has same-patient images + labs (the Phase 1 Mendeley set was shown to be falsely paired), so the project uses HCC.
 - Hepatocellular carcinoma (HCC) treated with transarterial chemo-embolisation (TACE) has **two open, paired
   datasets**: pre-treatment CT + labs + survival for the same patients. One is used to develop the model and the
   other, from another country, to test it.
@@ -28,11 +28,11 @@ everything marked **to verify** is not yet confirmed and must not be claimed.*
 | | WAW-TACE (development) | HCC-TACE-Seg (external test) |
 |---|---|---|
 | Source | Zenodo 12741586, Poland, CC BY 4.0 | TCIA doi:10.7937/TCIA.5FNA-0924, MD Anderson (USA) 2002–2012, CC BY 4.0 |
-| Patients | 233, treatment-naive, TACE monotherapy | 105, single-tumour only |
+| Patients | 233, treatment-naive, TACE monotherapy | 105 (uninodular 52, multinodular 53 – **verified** 2026-12-04; the earlier "single-tumour only" was wrong) |
 | Imaging | multiphase CT; 377 tumour masks; organ masks; radiomics | 572 CT series + 105 DICOM-SEG (liver, viable/necrotic tumour, vessels); **2 studies per patient: pre and post** |
-| Clinical | age, sex, etiology, lesion number/diameter/LI-RADS, albumin, bilirubin, INR, creatinine, AFP, ALT, Child-Pugh, BCLC (A/B); **no missing labs** | age, sex, Child-Pugh, BCLC, AFP, tumour size, CLIP, Okuda, TNM, TACE type (from the article; spreadsheet **to verify**) |
+| Clinical | age, sex, etiology, lesion number/diameter/LI-RADS, albumin, bilirubin, INR, creatinine, AFP, ALT, Child-Pugh, BCLC (A/B); **no missing labs** | age, sex, Child-Pugh, BCLC, AFP, tumour size, CLIP, Okuda, TNM, TACE type, hepatitis, cirrhosis, PVT (**verified** from the IDC v25 clinical table, 105 × 59). **No albumin, bilirubin, INR**; tumour size only 53/105; BCLC A 12 / B 24 / C 66 / D 3 (WAW: A/B only) |
 | Outcomes | OS in days from first TACE (170/233 deaths, median 871 d); progression (56 events) | OS and time-to-progression (TTP in weeks) |
-| Comparator scores | HAP, mHAP-II, ALBI-TAE, six-and-twelve, BCLC, Child-Pugh (supplied) | CLIP, Okuda, BCLC, Child-Pugh (supplied); HAP/mHAP-II computable only if albumin/bilirubin are present (**to verify**) |
+| Comparator scores | HAP, mHAP-II, ALBI-TAE, six-and-twelve, BCLC, Child-Pugh (supplied) | CLIP, Okuda, BCLC, Child-Pugh (supplied); HAP/mHAP-II/ALBI **not computable** (no albumin/bilirubin) |
 | Etiology | viral 114, alcohol 86, other 33, NASH 0 | **to verify** |
 
 Downloads: `scripts/download_hcc_tace.py` (Zenodo MD5 per file; TCIA zip test + DICOM count per series) into
@@ -81,12 +81,14 @@ A negative result for E1–E3 is reported as such. The comparison with existing 
 ## 6. Known differences between the cohorts (sensitivity analyses)
 
 - Era and technique: 2002–2012 conventional and DEB-TACE (USA) vs the WAW-TACE period (Poland).
-- HCC-TACE-Seg has single tumours only → also report WAW-TACE restricted to `lesions_number == 1`.
+- HCC-TACE-Seg is about half multinodular (not single-tumour only); tumour size must come from the DICOM-SEG masks
+  (clinical `tr_size` is missing for 52/105). Stage mix differs strongly (BCLC C 66/105 vs none in WAW-TACE): report
+  results by BCLC stage and expect recalibration.
 - Time units: days vs weeks (convert to days).
 - CT protocols differ → resample to common spacing, intensity window per phase, phase matching (arterial/portal).
 - Etiology mix may differ (**to verify**).
 
-## 7. Steps and timing (fits Plan v3 weeks 2–9, in parallel with Tracks A/B)
+## 7. Steps and timing (Phase 2 weeks 2–9)
 
 | Week | Step | Exit check |
 |---|---|---|
@@ -102,8 +104,6 @@ A negative result for E1–E3 is reported as such. The comparison with existing 
 - 233 + 105 patients: confidence intervals will be wide; claims stay at the level the CIs allow.
 - Both cohorts are TACE-treated HCC with mostly viral/alcohol cirrhosis; results do not transfer to NAFLD-related HCC
   or to other treatments without new data.
-- This is the multimodal (paired) part of the thesis. The NAFLD tracks (A–D) remain the population-screening part.
-  The two answer different clinical questions and are not pooled.
 
 ## 9. Clinical model – development and internal validation (2026-12-03)
 
@@ -147,10 +147,8 @@ bundle (hash), then run the external test once. (3) CT branch: does the image ad
 
 ## 10. CT add-on, internal (2026-12-04)
 
-**Scope (decided 2026-12-04).** The NAFLD tracks (A–D) stay the main project and keep the approved title. Track E is
-the paired multimodal part. A short-lived "paired data only" layout (NAFLD data archived) was reversed the same day:
-the NAFLD work holds the strongest external result (fibrosis F≥3 AUROC 0.776 vs FIB-4 0.591), and switching disease
-would change the approved topic.
+**Scope (decided 2026-12-04, final).** Multimodal AI only. The single-modal NAFLD tracks (A–D: NHANES, NHANES III,
+Olmsted, Wuhan, Byra) and their code, results and documents were removed (recoverable from commit 0ec54fd6).
 
 **E1, internal** (`scripts/run_hcc_ct_addon.py` → `results/hcc_tace/ct_addon.{md,json}`). The CT features were fixed
 before the outcomes were looked at: largest-tumour volume and sphericity, liver volume and spleen volume (log2). They
@@ -205,3 +203,17 @@ image API worked. Image download: 483/677 series. WAW-TACE CT zip: resumed (abou
   test, so E1 gets one confirmatory answer on HCC-TACE-Seg (after re-extracting radiomics with the same settings).
 - Still open: frozen CT encoder features (needs the CT zips; WAW-TACE CT download is still running) and the
   HCC-TACE-Seg clinical spreadsheet.
+
+## 11. Transport to HCC-TACE-Seg: facts that fix the external model (2026-12-04, inputs only)
+
+Checked on the clinical table's **input columns only**; outcomes stay unopened until the bundle is frozen (one earlier
+`head()` displayed the outcomes of 3 patients – HCC_024/045/050 – nothing was analysed).
+
+- No albumin, bilirubin or INR → the compact model (ALBI) cannot be applied. **Pre-specified transport model:**
+  Child-Pugh class (B/C vs A) + log10 AFP + log2 largest tumour diameter + multifocal, fitted on WAW-TACE. The diameter is
+  measured from the tumour masks with **one implementation for both cohorts** (`src/hcc/ct_measure.py`: WAW-TACE NRRD
+  masks, HCC-TACE-Seg DICOM-SEG tumour segment), never the radiologist's `lesion1_diameter` on one side and a mask on
+  the other. Other inputs: WAW `cps`, `lab_afp`, `lesions_number`; HCC-TACE-Seg `cps`, `afp`, `tumor_nodul`.
+- Forbidden as inputs (post-TACE or outcome): `ttp`, `censored_0_progressed_1`, `os`, `death_1_*`, `interval_fu`, all
+  `c_*_easl/recist/mrecist*`.
+- Pairing check before use: SEG tumour diameter vs `tr_size` where present (53 patients).
