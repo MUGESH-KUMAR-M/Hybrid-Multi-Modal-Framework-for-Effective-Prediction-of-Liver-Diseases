@@ -36,6 +36,26 @@ were opened ([results](results/hcc_tace/external_test.md)).
 - Both models transport worse calibrated: Cox slope 0.44 (transport) / 0.51 (fusion); predicted 1-year survival
   0.64–0.65 vs observed 0.78 (more advanced, different-era cohort: BCLC C 63 %, median tumour 71 vs 51 mm).
 
+### Phase-2 notebook – optimised WAW-TACE framework (internal only)
+
+[`notebooks/WAW_TACE_Multimodal_Framework.ipynb`](notebooks/WAW_TACE_Multimodal_Framework.ipynb) (from the `Phase-2`
+branch, R. T. J.), run locally on the verified data → executed copy
+[`notebooks/WAW_TACE_Multimodal_Framework_executed.ipynb`](notebooks/WAW_TACE_Multimodal_Framework_executed.ipynb).
+Device policy: PyTorch parts use the GPU when CUDA is available, scikit-survival models run on all CPU cores.
+Nested 5 × 5 CV, 233 patients:
+
+| Model | Harrell C [95 % CI] | IBS | slope |
+|---|---|---|---|
+| E_clin_Base26 (anchor clinical ensemble) | 0.676 [0.631, 0.718] | 0.193 | 1.25 |
+| Opt_Clin_Calib (engineered clinical, stacked, recalibrated) | 0.690 [0.645, 0.730] | 0.187 | 0.99 |
+| **Opt_MM_Calib_Stack** (+ CT-FM 3D embeddings + CT numbers) | **0.700 [0.657, 0.738]** | 0.182 | 1.01 |
+| CT-FM embeddings alone (phase-centred) | 0.604 [0.559, 0.647] | 0.216 | 0.93 |
+
+PRIMARY 1 (clinical optimisation) ΔC +0.014 [+0.001, +0.028]: improved. PRIMARY 2 (imaging on top of the optimised
+clinical model) ΔC +0.010 [−0.003, +0.024]: not significant – the same size of imaging gain as Track E (+0.008 to
++0.010). This framework uses 31 clinical inputs (albumin, bilirubin, MELD, scores) that HCC-TACE-Seg lacks, and the
+CT-FM extraction code is not in the branch, so it cannot be validated externally as it stands.
+
 ### Development – WAW-TACE (Poland), internal 10 × 5-fold CV, out-of-fold
 
 | Model | Inputs | Harrell C [95 % CI] |

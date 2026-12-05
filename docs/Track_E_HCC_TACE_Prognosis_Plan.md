@@ -296,3 +296,19 @@ external cohort from another country and era. It discriminates (C ≈ 0.61–0.6
 Child-Pugh and level with CLIP. CT contributes a transportable tumour size measurement and a frozen foundation-model
 embedding whose gain is small and consistent (+0.008 internal, +0.010 external) but not statistically significant at
 n = 233 / 105.
+
+## 14. Phase-2 branch notebook, reproduced locally (2026-12-05)
+
+The `Phase-2` branch (R. T. J., 2026-12-04) holds `WAW_TACE (Multimodal_Framework).ipynb`, its inputs
+(`clinical_features.csv`, 26 baseline clinical variables; `ctfm_3d_embeddings.parquet`, 512-d whole-cube + 512-d
+tumour-masked CT-FM embeddings of the tumour-centred CT; `feats_bundle.zip`) and had never been executed. Copied to
+`notebooks/` with only the configuration patched (local paths to `notebooks/phase2_inputs/` and the verified
+`data/raw/waw_tace/`; install only missing packages; device report: CUDA for PyTorch, all CPU cores for
+scikit-survival). Executed end-to-end without errors (≈6 min; the neural arm `USE_RESDEEPSURV` stays off as the
+notebook pre-specifies). Checks: no post-TACE columns in the inputs; units inferred correctly (albumin g/dL,
+bilirubin mg/dL); all transforms/PCA/tuning/stacking inside the outer folds.
+
+Results (nested 5 × 5 CV): anchor 0.676; Opt_Clin_Calib 0.690 (PRIMARY 1 ΔC +0.014 [+0.001, +0.028], improved);
+Opt_MM_Calib_Stack 0.700 (PRIMARY 2 ΔC +0.010 [−0.003, +0.024], not significant; vs anchor +0.025 [+0.008, +0.042]).
+The imaging increment agrees with Track E (+0.008 internal / +0.010 external for Merlin). Not transportable to
+HCC-TACE-Seg as built (needs albumin, bilirubin, INR, scores; CT-FM extraction code not provided).
