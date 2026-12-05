@@ -29,9 +29,8 @@ def test_outcomes_are_sealed_by_default():
         tcia.load_tcia_outcomes()
 
 
-def test_transport_bundle_is_frozen():
-    b = REPO / "results/hcc_tace/transport_cox_bundle.json"
-    if not b.exists():
-        pytest.skip("bundle not built")
-    want = json.loads((REPO / "config/frozen_bundles.json").read_text())["transport_cox_bundle.json"]
-    assert hashlib.sha256(b.read_bytes()).hexdigest() == want
+def test_frozen_bundles_are_unchanged():
+    for name, want in json.loads((REPO / "config/frozen_bundles.json").read_text()).items():
+        b = REPO / "results/hcc_tace" / name
+        if b.exists():
+            assert hashlib.sha256(b.read_bytes()).hexdigest() == want, name
