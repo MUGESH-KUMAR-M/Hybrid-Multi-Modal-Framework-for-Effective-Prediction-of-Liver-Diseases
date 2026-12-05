@@ -15,21 +15,41 @@ removed; it stays recoverable from git history (commit 0ec54fd6) and the dataset
 | Dataset | Role | Per patient | Pairing check |
 |---|---|---|---|
 | WAW-TACE (Zenodo 12741586, Poland, CC BY 4.0), 233 patients | development | multiphase CT (4 zips, 47 GB) + tumour/organ masks + radiomics + albumin, bilirubin, AFP, INR, creatinine, ALT, Child-Pugh, BCLC + overall survival | ✅ tumour size on CT masks vs clinical sheet ρ = 0.74 (shuffled IDs ≤ 0.19); tumour count matches in 89 % |
-| HCC-TACE-Seg (TCIA, MD Anderson USA, CC BY 4.0), 105 patients | external test (opened once, after the model is frozen) | pre/post-TACE CT + DICOM-SEG + clinical table (AFP, Child-Pugh, BCLC, CLIP, Okuda; **no albumin/bilirubin**) + OS, TTP | images 677/677 series verified; clinical pairing check pending |
+| HCC-TACE-Seg (TCIA, MD Anderson USA, CC BY 4.0), 105 patients | external test (opened once, after the model is frozen) | pre/post-TACE CT + DICOM-SEG + clinical table (AFP, Child-Pugh, BCLC, CLIP, Okuda; **no albumin/bilirubin**) + OS, TTP | ✅ images 677/677 series (51,968 DICOM); clinical table via NCI IDC; SEG tumour diameter vs sheet size ρ = 0.65 (n = 53) |
 
-## Results so far (WAW-TACE, internal 10 × 5-fold CV, out-of-fold)
+## Results
+
+### External test – HCC-TACE-Seg (USA), single run, models frozen on WAW-TACE (2026-12-05)
+
+n = 105, 93 deaths. Neither model was tuned on these patients; both bundle hashes were committed before the outcomes
+were opened ([results](results/hcc_tace/external_test.md)).
+
+| Model / score | Inputs | Harrell C [95 % CI] |
+|---|---|---|
+| **late fusion (multimodal)** | transport clinical risk + frozen Merlin CT-encoder risk, stacked | **0.618 [0.552, 0.676]** |
+| transport Cox | Child-Pugh B/C, log AFP, CT-mask tumour diameter, multifocal | 0.608 [0.537, 0.669] |
+| Merlin CT branch alone | 5 PCs of the 2,048-d Merlin embedding | 0.586 [0.522, 0.649] |
+| CLIP score (best existing) | score | 0.609 [0.545, 0.666] |
+| BCLC / Okuda / Child-Pugh | score | 0.549 / 0.546 / 0.531 |
+
+- Fusion vs transport ΔC [−0.009, +0.030]; vs CLIP [−0.034, +0.055]: **no significant gain (E1, E2 not supported)**.
+- Both models transport worse calibrated: Cox slope 0.44 (transport) / 0.51 (fusion); predicted 1-year survival
+  0.64–0.65 vs observed 0.78 (more advanced, different-era cohort: BCLC C 63 %, median tumour 71 vs 51 mm).
+
+### Development – WAW-TACE (Poland), internal 10 × 5-fold CV, out-of-fold
 
 | Model | Inputs | Harrell C [95 % CI] |
 |---|---|---|
-| **compact clinical Cox** | ALBI, log AFP, largest diameter, multifocal (radiologist's CT reading + labs) | **0.671 [0.625, 0.714]** |
-| late fusion (clinical risk + CT risk, stacked) | + CT shape/volume + texture radiomics | 0.665 [0.624, 0.709] |
-| early fusion | same, one Cox model | 0.650 [0.610, 0.697] |
-| CT-only | CT shape/volume + texture radiomics | 0.550 [0.500, 0.600] |
+| compact clinical Cox (not transportable) | ALBI, log AFP, radiologist diameter, multifocal | 0.671 [0.625, 0.714] |
+| late fusion transport + Merlin (frozen) | as above | 0.656 [0.617, 0.708] |
+| transport Cox (frozen) | Child-Pugh B/C, log AFP, CT-mask diameter, multifocal | 0.648 [0.604, 0.694] |
+| late fusion compact + radiomics | + CT shape/volume + texture radiomics | 0.665 [0.624, 0.709] |
+| Merlin-only / radiomics-only | CT only | 0.573 / 0.550 |
 | mHAP-II (best existing score) | score | 0.637 [0.581, 0.672] |
 
-Quantitative CT features have not yet added to the radiologist-read CT + labs model (E1 and E3 not supported
-internally). Next: frozen CT-encoder features, the Child-Pugh variant model needed for transport (no albumin/bilirubin
-in HCC-TACE-Seg), then the single external run. Plan and pre-registered hypotheses:
+Reading: CT is used three ways (radiologist reading, mask-based tumour size that makes the model transportable, and a
+frozen CT foundation-model embedding). The image embedding adds a small, consistent but not significant gain
+(+0.008 internal in 10/10 repeats, +0.010 external). Plan, hypotheses and full results:
 [docs/Track_E_HCC_TACE_Prognosis_Plan.md](docs/Track_E_HCC_TACE_Prognosis_Plan.md).
 
 ## Reproduce
@@ -42,6 +62,11 @@ python scripts/run_hcc_baselines.py                           # existing scores
 python scripts/run_hcc_clinical_model.py                      # clinical Cox (+ frozen bundles)
 python scripts/run_hcc_ct_addon.py                            # CT shape/volume add-on (E1)
 python scripts/run_hcc_fusion.py                              # early vs late fusion (E1 + E3)
+python scripts/build_hcc_ct_measurements.py                   # CT-mask tumour size, both cohorts
+python scripts/run_hcc_transport_model.py                     # transport Cox (frozen)
+~/miniconda3/envs/merlin/bin/python scripts/extract_merlin_embeddings.py   # pip install merlin-vlm SimpleITK pydicom
+python scripts/run_hcc_merlin_fusion.py                       # transport + Merlin late fusion (frozen)
+python scripts/run_hcc_external_test.py                       # the single external test (hash-guarded)
 python scripts/predict_hcc_survival.py --help                 # risk score + S(1/2/3 y) for one patient
 python -m pytest tests -q
 ```
