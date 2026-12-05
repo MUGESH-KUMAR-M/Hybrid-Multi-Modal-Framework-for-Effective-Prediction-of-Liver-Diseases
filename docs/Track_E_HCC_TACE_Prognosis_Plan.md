@@ -255,3 +255,44 @@ the slice grid by z position (gaps kept), axial orientation checked.
 **Next:** (1) WAW-TACE CT zips → frozen CT encoder (Merlin, public abdominal-CT weights, `stanfordmimi/Merlin`) +
 re-extracted radiomics on both cohorts; (2) freeze the fusion model; (3) one external run: transport Cox, fusion,
 Child-Pugh, BCLC, CLIP, Okuda on HCC-TACE-Seg (OS weeks × 7 → days).
+
+## 13. Frozen CT encoder (Merlin) and the single external test (2026-12-05)
+
+**CT encoder** (`scripts/extract_merlin_embeddings.py`, separate `merlin` conda env, `pip install merlin-vlm`). Merlin
+image encoder (I3D ResNet-152, CLIP-trained on abdominal CT + reports + EHR codes; MIT licence), frozen; all 1,208
+tensors checked equal to the published checkpoint. Merlin preprocessing (RAS, 1.5 × 1.5 × 3 mm, HU −1000…1000,
+224 × 224 × 160). Series rule, same for both cohorts: **the CT series on which the tumour was segmented** (WAW: phase
+of the hand-drawn mask; HCC-TACE-Seg: series referenced by the DICOM-SEG – 104 via ReferencedSeriesSequence, HCC_048
+by exact slice-position match because its SEG carries no image reference). All 105 HCC-TACE-Seg series lie in the
+pre-TACE study.
+
+**Multimodal model** (`src/hcc/fusion.py`, `scripts/run_hcc_merlin_fusion.py`): transport Cox + Cox on 5 PCs of the
+embedding, stacked on inner out-of-fold risks. WAW internal: fusion 0.656 [0.617, 0.708] vs transport 0.648
+(ΔC [−0.013, +0.037]; +0.008 in 10/10 repeats) – E1 internal not supported. Frozen, SHA-256 `ac439941…14fc0f`,
+committed in `a8f3fb19` before the outcomes were opened.
+
+**External test** (`scripts/run_hcc_external_test.py` → `results/hcc_tace/external_test.md`; first opening recorded in
+`results/hcc_tace/EXTERNAL_OPENED`). HCC-TACE-Seg n = 105, 93 deaths, median follow-up 2,764 d.
+
+| model / score | Harrell C [95 % CI] | AUC 1 y / 2 y |
+|---|---|---|
+| late fusion (transport + Merlin) | 0.618 [0.552, 0.676] | 0.720 / 0.666 |
+| transport Cox | 0.608 [0.537, 0.669] | 0.714 / 0.644 |
+| Merlin branch alone | 0.586 [0.522, 0.649] | – |
+| CLIP score | 0.609 [0.545, 0.666] | 0.756 / 0.643 |
+| BCLC / Okuda / Child-Pugh class | 0.549 / 0.546 / 0.531 | – |
+
+- **E1 external: not supported** (fusion − transport ΔC [−0.009, +0.030]); the direction matches the internal result.
+- **E2 external: not supported** (transport − CLIP [−0.049, +0.048]; fusion − CLIP [−0.034, +0.055]). Both models beat
+  BCLC, Okuda and Child-Pugh by point estimate; CLIP already combines tumour morphology, AFP, Child-Pugh and portal
+  vein thrombosis.
+- **E4: not met.** Cox calibration slope 0.44 (transport) / 0.51 (fusion); predicted 1-year survival 0.64 / 0.65 vs
+  Kaplan–Meier 0.78, 2-year 0.41 / 0.43 vs 0.51. The models rank patients but their absolute risks are too extreme and
+  too pessimistic for this cohort; a local recalibration would be needed before clinical use.
+- Shift: 10/105 tumour diameters and 2/105 AFP values lie outside the WAW-TACE 1–99th percentile range.
+
+**Thesis conclusion (Track E).** A paired CT + clinical model was built leakage-free, frozen, and tested once on an
+external cohort from another country and era. It discriminates (C ≈ 0.61–0.62), slightly better than BCLC, Okuda and
+Child-Pugh and level with CLIP. CT contributes a transportable tumour size measurement and a frozen foundation-model
+embedding whose gain is small and consistent (+0.008 internal, +0.010 external) but not statistically significant at
+n = 233 / 105.

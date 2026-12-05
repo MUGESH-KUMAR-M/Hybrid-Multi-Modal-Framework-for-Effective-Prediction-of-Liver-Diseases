@@ -1,0 +1,111 @@
+{
+ "opened_first_time": true,
+ "bundle_sha256": {
+  "transport_cox_bundle.json": "279d56bcd26d98e6ca114f91cb6e6a8096568f1bcf9473552d8d37a34b576a38",
+  "merlin_fusion_bundle.json": "ac4399418d17a49eca043c5502c4bed894e2e1357ea39dd783ed7adfad14fc0f"
+ },
+ "n": 105,
+ "deaths": 93,
+ "median_follow_up_days_reverse_km": 2764.0,
+ "harrell_c": {
+  "transport Cox": 0.608,
+  "late fusion (transport + Merlin)": 0.618,
+  "Merlin branch alone": 0.586,
+  "Child-Pugh class": 0.531,
+  "BCLC": 0.549,
+  "CLIP score": 0.609,
+  "Okuda": 0.546
+ },
+ "harrell_c_ci95": {
+  "transport Cox": [
+   0.537,
+   0.669
+  ],
+  "late fusion (transport + Merlin)": [
+   0.552,
+   0.676
+  ],
+  "Merlin branch alone": [
+   0.522,
+   0.649
+  ],
+  "Child-Pugh class": [
+   0.485,
+   0.576
+  ],
+  "BCLC": [
+   0.489,
+   0.605
+  ],
+  "CLIP score": [
+   0.545,
+   0.666
+  ],
+  "Okuda": [
+   0.488,
+   0.603
+  ]
+ },
+ "delta_c_ci95": {
+  "late fusion (transport + Merlin) vs transport Cox": [
+   -0.009,
+   0.03
+  ],
+  "transport Cox vs CLIP score": [
+   -0.049,
+   0.048
+  ],
+  "late fusion (transport + Merlin) vs CLIP score": [
+   -0.034,
+   0.055
+  ]
+ },
+ "best_comparator": "CLIP score",
+ "time_dependent_auc_1y_2y": {
+  "transport Cox": [
+   0.714,
+   0.644
+  ],
+  "late fusion (transport + Merlin)": [
+   0.72,
+   0.666
+  ],
+  "CLIP score": [
+   0.756,
+   0.643
+  ]
+ },
+ "calibration": {
+  "transport Cox": {
+   "cox_slope": 0.44,
+   "pred_vs_km_1y": [
+    0.641,
+    0.78
+   ],
+   "pred_vs_km_2y": [
+    0.413,
+    0.51
+   ]
+  },
+  "late fusion (transport + Merlin)": {
+   "cox_slope": 0.51,
+   "pred_vs_km_1y": [
+    0.654,
+    0.78
+   ],
+   "pred_vs_km_2y": [
+    0.43,
+    0.51
+   ]
+  }
+ },
+ "E1_external_supported": false,
+ "E2_transport_supported": false,
+ "E2_fusion_supported": false,
+ "inputs_outside_training_p1_p99": {
+  "child_pugh_bc": 0,
+  "log10_afp": 2,
+  "log2_mask_diameter": 10,
+  "multifocal": 0
+ }
+}
