@@ -12,6 +12,12 @@
 
 </div>
 
+## Survival prediction after TACE (manuscript code)
+
+Code and inputs for *A Hybrid Multimodal Framework for Survival Prediction in Hepatocellular Carcinoma after
+Transarterial Chemoembolization* (public WAW-TACE dataset, 233 patients): see
+[`hcc_tace_survival/`](hcc_tace_survival/README.md).
+
 ## Problem and solution
 
 Liver-disease models usually see **either** clinical blood markers **or** imaging, never both, and rarely explain themselves.
